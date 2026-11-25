@@ -10,4 +10,4 @@
 
 ## 3. Learning Harness (Lesson 03)
 
-- [ ] 3.1 Write `learn/03-drf-api.md` (Serializers vs Pydantic, ViewSets/Routers vs `APIRouter`, `@action` permission gotchas, `select_related` vs `prefetch_related` with `django_assert_num_queries`, verified `file:line` tour, exercises, and 5-question quiz) and commit (`docs(learn): add lesson 03 drf serializers, viewsets, and n+1 prevention`)
+- [x] 3.1 Write `learn/03-drf-api.md` (Serializers vs Pydantic, ViewSets/Routers vs `APIRouter`, `@action` permission gotchas, `select_related` vs `prefetch_related` with `django_assert_num_queries`, verified `file:line` tour, exercises, and 5-question quiz) and commit (`docs(learn): add lesson 03 drf serializers, viewsets, and n+1 prevention`)
