@@ -19,7 +19,9 @@ from tests.factories import ClipFactory, CohortFactory, ReviewFactory, UserFacto
 
 @pytest.mark.django_db
 def test_csrf_login_me_and_logout_flow_with_csrf_enforced() -> None:
-    user = UserFactory(username="learner_one", password="secret-password-99", role=User.Role.LEARNER)
+    user = UserFactory(
+        username="learner_one", password="secret-password-99", role=User.Role.LEARNER
+    )
     client = APIClient(enforce_csrf_checks=True)
 
     # 1. Fetch CSRF cookie + token

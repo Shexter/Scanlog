@@ -6,7 +6,7 @@
 
 ## 2. TDD Green Phase (Auth Views, Permission Classes, Services & Clip Isolation)
 
-- [ ] 2.1 Implement `backend/audit/services.py`, `backend/accounts/{permissions,serializers,views,urls}.py`, `backend/scans/{services,serializers,views,urls}.py`, and wire `/api/auth/` + `/api/` in `backend/config/urls.py`, verifying `make test`, `make lint`, and `make typecheck` exit `0`, then commit (`feat(m2): implement session csrf auth, role permissions, and clip isolation`)
+- [x] 2.1 Implement `backend/audit/services.py`, `backend/accounts/{permissions,serializers,views,urls}.py`, `backend/scans/{services,serializers,views,urls}.py`, and wire `/api/auth/` + `/api/` in `backend/config/urls.py`, verifying `make test`, `make lint`, and `make typecheck` exit `0`, then commit (`feat(m2): implement session csrf auth, role permissions, and clip isolation`)
 
 ## 3. Learning Harness (Lesson 02)
 
