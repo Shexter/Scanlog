@@ -11,4 +11,4 @@
 
 ## 3. Learning Harness (Lesson 01)
 
-- [ ] 3.1 Write `learn/01-django-models-orm-admin.md` (concepts bridged from SQLAlchemy/Alembic, verified `file:line` tour, traced ORM evaluation flow, trade-offs, 3 `<details>` exercises, 5 `<details>` quiz questions) and commit (`docs(learn): add lesson 01 django models, orm, migrations, and admin`)
+- [x] 3.1 Write `learn/01-django-models-orm-admin.md` (concepts bridged from SQLAlchemy/Alembic, verified `file:line` tour, traced ORM evaluation flow, trade-offs, 3 `<details>` exercises, 5 `<details>` quiz questions) and commit (`docs(learn): add lesson 01 django models, orm, migrations, and admin`)
