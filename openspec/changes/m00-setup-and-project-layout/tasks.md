@@ -12,7 +12,7 @@
 
 ## 3. TDD Green Phase & Quality Gates
 
-- [ ] 3.1 Implement `/api/health/` in `backend/config/views.py` + `backend/config/urls.py` and the root shell + disclaimer footer in `frontend/src/App.vue`, verifying `make test`, `make lint`, and `make typecheck` all exit `0`, then commit (`feat(m0): implement health check, vue shell, and repo infrastructure`)
+- [x] 3.1 Implement `/api/health/` in `backend/config/views.py` + `backend/config/urls.py` and the root shell + disclaimer footer in `frontend/src/App.vue`, verifying `make test`, `make lint`, and `make typecheck` all exit `0`, then commit (`feat(m0): implement health check, vue shell, and repo infrastructure`)
 
 ## 4. Learning Harness (`learn/README.md` & Lesson 00)
 
