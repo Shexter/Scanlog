@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    name: Backend (Lint, Typecheck, Pytest + Coverage)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: scanlog_test
+          POSTGRES_USER: scanlog
+          POSTGRES_PASSWORD: scanlog
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system media & OCR dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends tesseract-ocr ffmpeg
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: uv sync --frozen || uv sync
+
+      - name: Ruff lint & format check
+        working-directory: backend
+        run: |
+          uv run ruff check . ../eval
+          uv run ruff format --check . ../eval
+
+      - name: Mypy typecheck
+        working-directory: backend
+        run: uv run mypy .
+
+      - name: Pytest with coverage
+        working-directory: backend
+        env:
+          DATABASE_URL: postgres://scanlog:scanlog@localhost:5432/scanlog_test
+          REDIS_URL: redis://localhost:6379/0
+          CELERY_TASK_ALWAYS_EAGER: "true"
+          USE_S3: "false"
+        run: uv run pytest --cov=. --cov-report=term-missing --cov-report=xml
+
+  frontend:
+    name: Frontend (ESLint, vue-tsc, Vitest, Build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Lint & Typecheck
+        working-directory: frontend
+        run: |
+          npm run lint
+          npm run typecheck
+
+      - name: Unit tests
+        working-directory: frontend
+        run: npm run test:unit
+
+      - name: Production build
+        working-directory: frontend
+        run: npm run build

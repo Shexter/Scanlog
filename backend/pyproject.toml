@@ -1,0 +1,63 @@
+[project]
+name = "scanlog-backend"
+version = "0.1.0"
+description = "ScanLog POCUS logbook, burned-in PHI redaction pipeline, and QA review API"
+readme = "../README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "boto3>=1.35.0",
+    "celery[redis]>=5.4.0",
+    "dj-database-url>=2.3.0",
+    "django>=5.1.0,<5.3.0",
+    "django-celery-beat>=2.7.0",
+    "django-cors-headers>=4.6.0",
+    "django-filter>=24.3",
+    "django-storages[s3]>=1.14.4",
+    "djangorestframework>=3.15.2",
+    "drf-spectacular>=0.28.0",
+    "faker>=33.0.0",
+    "gunicorn>=23.0.0",
+    "numpy>=2.1.0",
+    "pillow>=11.0.0",
+    "psycopg[binary]>=3.2.0",
+    "pydicom>=3.0.0",
+    "pytesseract>=0.3.13",
+    "reportlab>=4.2.5",
+    "whitenoise>=6.8.2",
+]
+
+[dependency-groups]
+dev = [
+    "django-stubs[compatible-mypy]>=5.1.1",
+    "djangorestframework-stubs[compatible-mypy]>=3.15.2",
+    "factory-boy>=3.3.1",
+    "mypy>=1.14.0",
+    "pytest>=8.3.4",
+    "pytest-cov>=6.0.0",
+    "pytest-django>=4.9.0",
+    "ruff>=0.9.6",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+python_files = ["test_*.py", "*_tests.py"]
+addopts = "--reuse-db --nomigrations"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.mypy]
+python_version = "3.12"
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+ignore_missing_imports = true
+warn_unused_ignores = true
+check_untyped_defs = true
+exclude = ["migrations/"]
+
+[tool.django-stubs]
+django_settings_module = "config.settings"

@@ -48,18 +48,18 @@ context: |
 
 rules:
   proposal:
-    - Reference the milestone number (M0–M11) and relevant ADR IDs from DECISIONS.md.
-    - Always include a Non-goals section.
+    - "Reference the milestone number (M0–M11) and relevant ADR IDs from DECISIONS.md."
+    - "Always include a Non-goals section."
   design:
-    - Specify exact repo-relative file paths to create or touch.
-    - Note explicit TDD test-first commit boundaries (which test fails first, then what makes it pass).
+    - "Specify exact repo-relative file paths to create or touch."
+    - "Note explicit TDD test-first commit boundaries (which test fails first, then what makes it pass)."
   tasks:
-    - Separate failing-test tasks from implementation tasks and the `learn/NN-*.md` lesson task so TDD order is explicit.
-    - Keep tasks concrete and verifiable via automated commands.
+    - "Separate failing-test tasks from implementation tasks and the learn/NN-*.md lesson task so TDD order is explicit."
+    - "Keep tasks concrete and verifiable via automated commands."
 
 operations:
   apply:
     guidance:
-      - Commit failing tests (`test: ...`) before writing the implementation (`feat: ...`) whenever adding behavioral features.
-      - Run linters, typechecks, and test suites before marking milestone verification tasks complete.
-      - Write `learn/NN-*.md` right after the milestone code is green so `file:line` references match exact lines.
+      - "Commit failing tests (test: ...) before writing the implementation (feat: ...) whenever adding behavioral features."
+      - "Run linters, typechecks, and test suites before marking milestone verification tasks complete."
+      - "Write learn/NN-*.md right after the milestone code is green so file:line references match exact lines."

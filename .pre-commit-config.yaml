@@ -1,0 +1,33 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+        args: ["--maxkb=1024"]
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.9.6
+    hooks:
+      - id: ruff
+        args: [--fix]
+        files: ^(backend|eval|scripts)/
+      - id: ruff-format
+        files: ^(backend|eval|scripts)/
+
+  - repo: local
+    hooks:
+      - id: backend-mypy
+        name: backend mypy
+        entry: bash -c 'cd backend && uv run mypy config'
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: frontend-lint-typecheck
+        name: frontend eslint + vue-tsc
+        entry: bash -c 'cd frontend && npm run lint && npm run typecheck'
+        language: system
+        files: ^frontend/src/
+        pass_filenames: false

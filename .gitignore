@@ -1,0 +1,36 @@
+# Python / Backend
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+backend/.venv/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+backend/.coverage
+backend/htmlcov/
+backend/db.sqlite3
+backend/media/
+backend/staticfiles/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+frontend/playwright-report/
+frontend/test-results/
+
+# Data & Storage (never commit large datasets or local buckets)
+data/raw/
+data/processed/
+eval/tmp/
+.minio_data/
+.postgres_data/
+
+# Environment & OS
+.env
+.env.local
+.DS_Store
