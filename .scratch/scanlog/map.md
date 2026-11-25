@@ -22,10 +22,12 @@ All cross-cutting domain terms (`CONTEXT.md`), core architecture trade-offs (`DE
 ## Decisions so far
 
 - Accepted human grilling Round 1 decisions recorded directly in `CONTEXT.md` and `DECISIONS.md` (`ADR-0001`–`ADR-0009`).
+- [Verify permissively licensed public ultrasound datasets for evaluation and demos](./issues/01-verify-public-ultrasound-datasets.md): Locked `pydicom-data` (`MIT`), `jannisborn/covid19_ultrasound` strict `CC-BY-4.0` 50-file subset, and `BUSI` Zenodo `21128640` (`CC-BY-4.0` via HTTP Range slicing) in `DATA_SOURCES.md`.
+- [Verify DICOM PS3.15 Basic Confidentiality Profile tags and ultrasound pixel-burn metadata](./issues/02-verify-dicom-ps315-phi-tags.md): Locked PS3.15 Annex E Table E.1-1 tag blanking/deletion, `60xx` overlay stripping, non-`1.2.840.10008.*` UID regeneration, and two-stage `BurnedInAnnotation`/`PatientIdentityRemoved` state transitions.
 
 ## Not yet specified
 
-- Exact PDF engine ergonomics on macOS Apple Silicon host vs Linux Docker container for `M8` logbook export (WeasyPrint requires native `pango`/`gobject` dylibs on macOS host; verify Homebrew dylib availability vs lightweight pure-Python PDF fallback or WeasyPrint-in-Docker when reaching `M8`).
+None — upfront Wayfinder frontier is clear; execution proceeds milestone-by-milestone through OpenSpec (`m00` → `m11`).
 
 ## Out of scope
 

@@ -16,4 +16,4 @@
 
 ## 4. Learning Harness (`learn/README.md` & Lesson 00)
 
-- [ ] 4.1 Write `learn/README.md` (recommended study order, Mermaid end-to-end architecture diagram, Django↔FastAPI and Vue↔React cheat sheets) and `learn/00-setup-and-project-layout.md` (concepts, verified `file:line` code tour, traced `/api/health/` request, trade-offs, 3 `<details>` exercises, 5 `<details>` quiz questions), then commit (`docs(learn): add study map and lesson 00 setup guide`)
+- [x] 4.1 Write `learn/README.md` (recommended study order, Mermaid end-to-end architecture diagram, Django↔FastAPI and Vue↔React cheat sheets) and `learn/00-setup-and-project-layout.md` (concepts, verified `file:line` code tour, traced `/api/health/` request, trade-offs, 3 `<details>` exercises, 5 `<details>` quiz questions), then commit (`docs(learn): add study map and lesson 00 setup guide`)
