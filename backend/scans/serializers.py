@@ -1,15 +1,38 @@
-"""Clip serializers (never exposing internal S3 object keys directly)."""
+"""Clip and RedactionBox serializers (never exposing internal S3 object keys directly)."""
 
 from __future__ import annotations
 
+from typing import Any
+
 from rest_framework import serializers
 
-from .models import Clip
+from reviews.serializers import ReviewSummarySerializer
+
+from .models import Clip, RedactionBox
+
+
+class RedactionBoxSerializer(serializers.ModelSerializer[RedactionBox]):
+    class Meta:
+        model = RedactionBox
+        fields = ("id", "x", "y", "width", "height", "source", "confidence", "created_at")
+        read_only_fields = ("id", "created_at")
+
+
+class RedactionBoxUpdateSerializer(serializers.Serializer[dict[str, Any]]):
+    boxes = RedactionBoxSerializer(many=True)
+
+
+class ReassignClipSerializer(serializers.Serializer[dict[str, Any]]):
+    reviewer_id = serializers.UUIDField()
 
 
 class ClipSerializer(serializers.ModelSerializer[Clip]):
     scan_type_code = serializers.CharField(source="scan_type.code", read_only=True)
+    scan_type_name = serializers.CharField(source="scan_type.name", read_only=True)
     learner_username = serializers.CharField(source="learner.username", read_only=True)
+    assigned_reviewer_username = serializers.SerializerMethodField()
+    redaction_boxes = RedactionBoxSerializer(many=True, read_only=True)
+    review = ReviewSummarySerializer(read_only=True)
 
     class Meta:
         model = Clip
@@ -20,7 +43,9 @@ class ClipSerializer(serializers.ModelSerializer[Clip]):
             "cohort",
             "scan_type",
             "scan_type_code",
+            "scan_type_name",
             "assigned_reviewer",
+            "assigned_reviewer_username",
             "original_filename",
             "media_format",
             "file_size_bytes",
@@ -33,7 +58,11 @@ class ClipSerializer(serializers.ModelSerializer[Clip]):
             "redaction_status",
             "pipeline_timings",
             "pipeline_error",
+            "redaction_confirmed_by",
+            "redaction_confirmed_at",
             "learner_notes",
+            "redaction_boxes",
+            "review",
             "created_at",
             "updated_at",
         )
@@ -43,12 +72,21 @@ class ClipSerializer(serializers.ModelSerializer[Clip]):
             "learner_username",
             "cohort",
             "assigned_reviewer",
+            "assigned_reviewer_username",
             "scan_type_code",
+            "scan_type_name",
             "dicom_tags_scrubbed",
             "pipeline_status",
             "redaction_status",
             "pipeline_timings",
             "pipeline_error",
+            "redaction_confirmed_by",
+            "redaction_confirmed_at",
+            "redaction_boxes",
+            "review",
             "created_at",
             "updated_at",
         )
+
+    def get_assigned_reviewer_username(self, obj: Clip) -> str | None:
+        return obj.assigned_reviewer.username if obj.assigned_reviewer is not None else None

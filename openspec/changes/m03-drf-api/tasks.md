@@ -6,7 +6,7 @@
 
 ## 2. TDD Green Phase (Serializers, Services, ViewSets & Routers)
 
-- [ ] 2.1 Implement serializers, explicit `services.py` functions, ViewSets, and routers across `accounts`, `credentialing`, `scans`, `reviews`, and `audit` and wire them in `backend/config/urls.py`, verifying `make test`, `make lint`, and `make typecheck` exit `0`, then commit (`feat(m3): implement drf viewsets, services, openapi schema, and query optimizations`)
+- [x] 2.1 Implement serializers, explicit `services.py` functions, ViewSets, and routers across `accounts`, `credentialing`, `scans`, `reviews`, and `audit` and wire them in `backend/config/urls.py`, verifying `make test`, `make lint`, and `make typecheck` exit `0`, then commit (`feat(m3): implement drf viewsets, services, openapi schema, and query optimizations`)
 
 ## 3. Learning Harness (Lesson 03)
 

@@ -1,0 +1,86 @@
+"""ScanType ViewSet and Credentialing Progress endpoints."""
+
+from __future__ import annotations
+
+from django.db.models import QuerySet
+from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import extend_schema
+from rest_framework import status, viewsets
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import SAFE_METHODS, BasePermission, IsAuthenticated
+from rest_framework.request import Request
+from rest_framework.response import Response
+
+from accounts.models import User
+from accounts.permissions import IsProgramDirector
+
+from .models import ScanType
+from .serializers import CredentialingProgressItemSerializer, ScanTypeSerializer
+from .services import compute_learner_progress, upsert_scan_type_config
+
+
+class ScanTypeViewSet(viewsets.ModelViewSet[ScanType]):
+    serializer_class = ScanTypeSerializer
+
+    def get_permissions(self) -> list[BasePermission]:
+        if self.request.method in SAFE_METHODS:
+            return [IsAuthenticated()]
+        return [IsAuthenticated(), IsProgramDirector()]
+
+    def get_queryset(self) -> QuerySet[ScanType]:
+        return (
+            ScanType.objects.select_related("rubric", "threshold")
+            .prefetch_related("rubric__criteria")
+            .order_by("name")
+        )
+
+    def create(self, request: Request, *args: object, **kwargs: object) -> Response:
+        assert isinstance(request.user, User)
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        st = upsert_scan_type_config(
+            actor=request.user,
+            scan_type=None,
+            validated_data=dict(serializer.validated_data),
+            request=request._request,
+        )
+        refreshed = self.get_queryset().get(pk=st.pk)
+        return Response(self.get_serializer(refreshed).data, status=status.HTTP_201_CREATED)
+
+    def update(self, request: Request, *args: object, **kwargs: object) -> Response:
+        assert isinstance(request.user, User)
+        partial = bool(kwargs.get("partial", False))
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        st = upsert_scan_type_config(
+            actor=request.user,
+            scan_type=instance,
+            validated_data=dict(serializer.validated_data),
+            request=request._request,
+        )
+        refreshed = self.get_queryset().get(pk=st.pk)
+        return Response(self.get_serializer(refreshed).data)
+
+
+@extend_schema(
+    summary=(
+        "Return per-ScanType credentialing progress for current Learner "
+        "(or `?learner=<uuid>` for Director)"
+    ),
+    responses={200: CredentialingProgressItemSerializer(many=True)},
+)
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def credentialing_progress_view(request: Request) -> Response:
+    assert isinstance(request.user, User)
+    target_learner = request.user
+
+    learner_param = request.query_params.get("learner")
+    if learner_param and str(request.user.id) != learner_param:
+        if not request.user.has_role_group(User.Role.PROGRAM_DIRECTOR):
+            return Response({"detail": "Forbidden."}, status=status.HTTP_403_FORBIDDEN)
+        target_learner = get_object_or_404(User, pk=learner_param)
+
+    progress = compute_learner_progress(target_learner)
+    return Response(progress)

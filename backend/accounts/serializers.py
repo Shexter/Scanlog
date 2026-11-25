@@ -1,4 +1,4 @@
-"""Authentication and user profile serializers."""
+"""Authentication, user management, and cohort serializers."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from typing import Any
 
 from rest_framework import serializers
 
-from .models import User
+from .models import Cohort, User
 
 
 class LoginSerializer(serializers.Serializer[dict[str, str]]):
@@ -29,3 +29,29 @@ class UserMeSerializer(serializers.ModelSerializer[User]):
             "groups",
         )
         read_only_fields = fields
+
+
+class CohortSerializer(serializers.ModelSerializer[Cohort]):
+    learners: Any = serializers.PrimaryKeyRelatedField(
+        many=True,
+        queryset=User.objects.filter(role=User.Role.LEARNER),
+        required=False,
+    )
+    reviewers: Any = serializers.PrimaryKeyRelatedField(
+        many=True,
+        queryset=User.objects.filter(role=User.Role.REVIEWER),
+        required=False,
+    )
+
+    class Meta:
+        model = Cohort
+        fields = (
+            "id",
+            "name",
+            "slug",
+            "program_director",
+            "learners",
+            "reviewers",
+            "created_at",
+        )
+        read_only_fields = ("id", "created_at")

@@ -1,12 +1,13 @@
-"""Session + CSRF authentication views (`/api/auth/*`, ADR-0002)."""
+"""Session + CSRF authentication views and Director cohort/user management ViewSets."""
 
 from __future__ import annotations
 
 from django.contrib.auth import authenticate, login, logout
+from django.db.models import QuerySet
 from django.middleware.csrf import get_token
 from django.views.decorators.csrf import ensure_csrf_cookie
 from drf_spectacular.utils import extend_schema, inline_serializer
-from rest_framework import serializers, status
+from rest_framework import serializers, status, viewsets
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -16,8 +17,9 @@ from rest_framework.response import Response
 from audit.models import AuditEvent
 from audit.services import record_audit_event
 
-from .models import User
-from .serializers import LoginSerializer, UserMeSerializer
+from .models import Cohort, User
+from .permissions import IsProgramDirector
+from .serializers import CohortSerializer, LoginSerializer, UserMeSerializer
 
 
 @extend_schema(
@@ -74,7 +76,7 @@ def login_view(request: Request) -> Response:
     return Response(UserMeSerializer(user).data, status=status.HTTP_200_OK)
 
 
-@extend_schema(summary="Destroy active session", responses={204: None})
+@extend_schema(summary="Destroy active session", request=None, responses={204: None})
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def logout_view(request: Request) -> Response:
@@ -90,3 +92,27 @@ def logout_view(request: Request) -> Response:
 def me_view(request: Request) -> Response:
     assert isinstance(request.user, User)
     return Response(UserMeSerializer(request.user).data)
+
+
+class UserViewSet(viewsets.ReadOnlyModelViewSet[User]):
+    """Program Director directory of active users filterable by role."""
+
+    serializer_class = UserMeSerializer
+    permission_classes = [IsAuthenticated, IsProgramDirector]
+    filterset_fields = ("role", "is_active")
+    search_fields = ("username", "email", "first_name", "last_name")
+
+    def get_queryset(self) -> QuerySet[User]:
+        return User.objects.prefetch_related("groups").order_by("username")
+
+
+class CohortViewSet(viewsets.ModelViewSet[Cohort]):
+    """Program Director CRUD for training Cohorts and learner/reviewer membership."""
+
+    serializer_class = CohortSerializer
+    permission_classes = [IsAuthenticated, IsProgramDirector]
+
+    def get_queryset(self) -> QuerySet[Cohort]:
+        return Cohort.objects.select_related("program_director").prefetch_related(
+            "learners", "reviewers"
+        )

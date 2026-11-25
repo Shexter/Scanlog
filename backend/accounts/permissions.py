@@ -13,9 +13,9 @@ from scans.models import Clip
 
 
 def _has_role_and_group(user: Any, role: User.Role) -> bool:
-    if not isinstance(user, User) or not user.is_authenticated or not user.is_active:
+    if not isinstance(user, User):
         return False
-    return bool(user.role == role and user.groups.filter(name=role.value).exists())
+    return user.has_role_group(role)
 
 
 class IsLearner(BasePermission):
@@ -75,6 +75,8 @@ class ClipObjectPermission(BasePermission):
         if _has_role_and_group(user, User.Role.LEARNER):
             if request.method in SAFE_METHODS:
                 return bool(obj.learner_id == user.id)
+            if getattr(view, "action", None) == "feedback_notes":
+                return bool(obj.learner_id == user.id and not obj.is_quarantined)
             return False
 
         return False

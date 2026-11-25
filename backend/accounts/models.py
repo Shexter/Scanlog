@@ -36,6 +36,16 @@ class User(AbstractUser):
     def is_program_director(self) -> bool:
         return self.role == self.Role.PROGRAM_DIRECTOR
 
+    def has_role_group(self, role: User.Role) -> bool:
+        """Check active role + matching Django Group with per-instance group-name cache."""
+        if not self.is_authenticated or not self.is_active or self.role != role:
+            return False
+        cached: set[str] | None = getattr(self, "_cached_role_groups", None)
+        if cached is None:
+            cached = set(self.groups.values_list("name", flat=True))
+            self._cached_role_groups = cached
+        return role.value in cached
+
     def sync_role_group(self) -> None:
         """Keep Django Group membership aligned with `self.role` without hidden signals."""
         role_names = set(self.Role.values)
@@ -45,6 +55,7 @@ class User(AbstractUser):
                 self.groups.remove(grp)
         target_group, _ = Group.objects.get_or_create(name=self.role)
         self.groups.add(target_group)
+        self._cached_role_groups = {self.role}
 
     def __str__(self) -> str:
         return f"{self.username} ({self.role})"
