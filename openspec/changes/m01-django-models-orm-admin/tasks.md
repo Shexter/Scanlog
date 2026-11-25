@@ -6,8 +6,8 @@
 
 ## 2. TDD Green Phase (Apps, Models, Migrations, Admin & Factories)
 
-- [ ] 2.1 Implement `accounts`, `credentialing`, `scans`, `reviews`, and `audit` (`apps.py`, `models.py`, `admin.py`), register them in `backend/config/settings.py` (`AUTH_USER_MODEL = "accounts.User"`), and generate `0001_initial.py` migrations via `manage.py makemigrations`
-- [ ] 2.2 Implement `backend/tests/factories.py` (`factory_boy`), enable migrations in `backend/pyproject.toml`, verify `make test`, `make lint`, and `make typecheck` exit `0`, and commit (`feat(m1): implement domain apps, models, migrations, admin, and factories`)
+- [x] 2.1 Implement `accounts`, `credentialing`, `scans`, `reviews`, and `audit` (`apps.py`, `models.py`, `admin.py`), register them in `backend/config/settings.py` (`AUTH_USER_MODEL = "accounts.User"`), and generate `0001_initial.py` migrations via `manage.py makemigrations`
+- [x] 2.2 Implement `backend/tests/factories.py` (`factory_boy`), enable migrations in `backend/pyproject.toml`, verify `make test`, `make lint`, and `make typecheck` exit `0`, and commit (`feat(m1): implement domain apps, models, migrations, admin, and factories`)
 
 ## 3. Learning Harness (Lesson 01)
 

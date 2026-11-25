@@ -42,7 +42,15 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "django_celery_beat",
     "storages",
+    # Local ScanLog domain apps
+    "accounts",
+    "credentialing",
+    "scans",
+    "reviews",
+    "audit",
 ]
+
+AUTH_USER_MODEL = "accounts.User"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
