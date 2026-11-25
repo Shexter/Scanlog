@@ -1,0 +1,65 @@
+schema: spec-driven
+
+context: |
+  # ScanLog
+
+  Portfolio point-of-care ultrasound (POCUS) training logbook, burned-in PHI
+  pixel de-identification pipeline, and QA review platform, paired with an
+  in-repo learning harness (`learn/`) for a React/FastAPI developer learning
+  Django and Vue.
+
+  Mandatory disclaimer across README and UI footer:
+  "Portfolio project. Synthetic and public data only. Not for clinical use."
+
+  ## Tech stack
+
+  - Backend: Python 3.12+, Django 5, Django REST Framework, drf-spectacular
+    (`/api/docs`), Celery + Redis + Celery Beat, PostgreSQL, django-storages +
+    boto3 (MinIO locally, S3-compatible in prod), pydicom, pytesseract/OpenCV/
+    Pillow + ffmpeg, WeasyPrint (or ReportLab fallback where system Cairo/Pango
+    is absent — see M8 ADR).
+  - Auth: Django SessionAuthentication + HttpOnly cookie + CSRF, Django Groups
+    (`learner`, `reviewer`, `program_director`) + custom DRF permission classes
+    with mandatory object-level checks.
+  - Frontend: Vue 3 (`<script setup>` + TypeScript), Vite, Pinia, Vue Router,
+    typed OpenAPI client generated from drf-spectacular schema.
+  - Quality & Testing: pytest-django, factory_boy, Vitest + Vue Test Utils,
+    Playwright E2E, ruff, mypy, ESLint, vue-tsc, pre-commit, GitHub Actions CI.
+
+  ## Non-negotiable conventions
+
+  - Vocabulary follows `CONTEXT.md` strictly (`Clip`, `ScanType`, `Cohort`,
+    `Learner`, `Reviewer`, `ProgramDirector`, `Quarantine`, `RedactionBox`,
+    `Rubric`, `Review`, `FeedbackNote`, `CredentialingThreshold`, `AuditEvent`).
+  - Architecture aligns with `DECISIONS.md` (`ADR-0001` through `ADR-0010`).
+  - Thin DRF views/ViewSets; explicit `services.py` functions for state
+    transitions, Celery dispatch, reviewer assignment, and `AuditEvent` writes.
+    Avoid Django signals unless justified by an ADR.
+  - Every list endpoint uses `select_related` / `prefetch_related` and asserts
+    query count with `django_assert_num_queries`.
+  - TDD git history: commit failing tests (`test: ...`) BEFORE committing the
+    implementation (`feat: ...`) that makes them pass.
+  - Learning harness: each milestone `MN` ships its matching `learn/NN-*.md`
+    lesson (Concepts bridged from FastAPI/React, Code tour with `file:line`,
+    Trace a request, Why built this way, 2–3 `<details>` exercises, 5 `<details>`
+    quiz questions). Sparse `# LEARN:` comments in code only where non-obvious.
+  - Ponytail rule: stdlib/framework built-ins first, minimal clean code, zero
+    unrequested abstractions.
+
+rules:
+  proposal:
+    - Reference the milestone number (M0–M11) and relevant ADR IDs from DECISIONS.md.
+    - Always include a Non-goals section.
+  design:
+    - Specify exact repo-relative file paths to create or touch.
+    - Note explicit TDD test-first commit boundaries (which test fails first, then what makes it pass).
+  tasks:
+    - Separate failing-test tasks from implementation tasks and the `learn/NN-*.md` lesson task so TDD order is explicit.
+    - Keep tasks concrete and verifiable via automated commands.
+
+operations:
+  apply:
+    guidance:
+      - Commit failing tests (`test: ...`) before writing the implementation (`feat: ...`) whenever adding behavioral features.
+      - Run linters, typechecks, and test suites before marking milestone verification tasks complete.
+      - Write `learn/NN-*.md` right after the milestone code is green so `file:line` references match exact lines.
