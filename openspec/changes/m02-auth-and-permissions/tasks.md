@@ -10,4 +10,4 @@
 
 ## 3. Learning Harness (Lesson 02)
 
-- [ ] 3.1 Write `learn/02-auth-and-permissions.md` (Session+CSRF vs JWT/FastAPI `Depends`, DRF `get_queryset` vs `has_object_permission` trap, verified `file:line` tour, traced CSRF login + IDOR rejection, exercises, and 5-question quiz) and commit (`docs(learn): add lesson 02 session csrf auth and object permissions`)
+- [x] 3.1 Write `learn/02-auth-and-permissions.md` (Session+CSRF vs JWT/FastAPI `Depends`, DRF `get_queryset` vs `has_object_permission` trap, verified `file:line` tour, traced CSRF login + IDOR rejection, exercises, and 5-question quiz) and commit (`docs(learn): add lesson 02 session csrf auth and object permissions`)
