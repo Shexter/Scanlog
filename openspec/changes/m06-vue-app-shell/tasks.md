@@ -6,7 +6,7 @@
 
 ## 2. TDD Green Phase (Typed Client, Pinia Store, Router Guards & Clinical Layout)
 
-- [ ] 2.1 Implement `frontend/src/api/client.ts`, `frontend/src/stores/auth.ts`, `frontend/src/router/index.ts`, `frontend/src/styles/tokens.css`, `frontend/src/components/AppLayout.vue`, route view shells, and updated `App.vue` + `main.ts`, verifying `make test`, `make lint`, `make typecheck`, and `cd frontend && npm run build` exit `0`, then commit (`feat(m6): implement vue shell, openapi client, pinia auth, and role guards`)
+- [x] 2.1 Implement `frontend/src/api/client.ts`, `frontend/src/stores/auth.ts`, `frontend/src/router/index.ts`, `frontend/src/styles/tokens.css`, `frontend/src/components/AppLayout.vue`, route view shells, and updated `App.vue` + `main.ts`, verifying `make test`, `make lint`, `make typecheck`, and `cd frontend && npm run build` exit `0`, then commit (`feat(m6): implement vue shell, openapi client, pinia auth, and role guards`)
 
 ## 3. Learning Harness (Lesson 06)
 

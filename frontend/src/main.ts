@@ -1,9 +1,13 @@
 import { createApp } from "vue";
 import { createPinia } from "pinia";
 import App from "./App.vue";
+import { createAppRouter } from "./router";
+import "./styles/tokens.css";
 
-// LEARN: createApp(App).use(createPinia()).mount("#app") is Vue's equivalent
-// of React's createRoot(el).render(<StoreProvider><App /></StoreProvider>).
+// LEARN: Pinia must be installed BEFORE the router so router.beforeEach() can
+// call useAuthStore() during the initial navigation check.
 const app = createApp(App);
-app.use(createPinia());
+const pinia = createPinia();
+app.use(pinia);
+app.use(createAppRouter());
 app.mount("#app");
