@@ -6,7 +6,7 @@
 
 ## 2. TDD Green Phase (Throttles, Magic-Byte Validator, Headers, Caching & Skip Link)
 
-- [ ] 2.1 Implement `backend/accounts/throttles.py`, `backend/scans/validators.py`, `backend/config/middleware.py`, `ScanType` caching in `credentialing/{services,views}.py`, production security settings in `config/settings.py`, and skip link in `frontend/src/components/AppLayout.vue`, verifying `make test`, `make lint`, and `make typecheck` exit `0`, then commit (`feat(m10): implement throttling, magic-byte upload checks, security headers, caching, and skip link`)
+- [x] 2.1 Implement `backend/accounts/throttles.py`, `backend/scans/validators.py`, `backend/config/middleware.py`, `ScanType` caching in `credentialing/{services,views}.py`, production security settings in `config/settings.py`, and skip link in `frontend/src/components/AppLayout.vue`, verifying `make test`, `make lint`, and `make typecheck` exit `0`, then commit (`feat(m10): implement throttling, magic-byte upload checks, security headers, caching, and skip link`)
 
 ## 3. Learning Harness (Lesson 10)
 

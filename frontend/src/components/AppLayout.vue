@@ -20,6 +20,7 @@ async function handleLogout(): Promise<void> {
 
 <template>
   <div class="shell">
+    <a href="#main-content" class="skip-link">Skip to main content</a>
     <header class="topbar">
       <div class="topbar-inner">
         <div class="brand-group">
@@ -61,7 +62,7 @@ async function handleLogout(): Promise<void> {
       </div>
     </header>
 
-    <main class="main-area">
+    <main id="main-content" tabindex="-1" class="main-area">
       <slot />
     </main>
 
@@ -72,6 +73,23 @@ async function handleLogout(): Promise<void> {
 </template>
 
 <style scoped>
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0.5rem;
+  z-index: 1000;
+  padding: 0.5rem 0.9rem;
+  background: var(--accent-primary);
+  color: var(--bg-canvas);
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  left: 1rem;
+}
+
 .shell {
   min-height: 100vh;
   display: flex;

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Count, Q
 from django.http import HttpRequest
@@ -14,6 +15,8 @@ from audit.services import record_audit_event
 from scans.models import Clip
 
 from .models import CredentialingThreshold, Rubric, RubricCriterion, ScanType
+
+SCAN_TYPES_LIST_CACHE_KEY = "scanlog:scan_types:list:v1"
 
 
 def compute_learner_progress(learner: User) -> list[dict[str, Any]]:
@@ -124,4 +127,5 @@ def upsert_scan_type_config(
                 [RubricCriterion(rubric=rubric, **item) for item in criteria_data]
             )
 
+    cache.delete(SCAN_TYPES_LIST_CACHE_KEY)
     return scan_type

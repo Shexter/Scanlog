@@ -9,6 +9,7 @@ from rest_framework import serializers
 from reviews.serializers import ReviewSummarySerializer
 
 from .models import Clip, RedactionBox
+from .validators import validate_uploaded_clip_file
 
 
 class RedactionBoxSerializer(serializers.ModelSerializer[RedactionBox]):
@@ -99,3 +100,10 @@ class ClipSerializer(serializers.ModelSerializer[Clip]):
 
     def get_assigned_reviewer_username(self, obj: Clip) -> str | None:
         return obj.assigned_reviewer.username if obj.assigned_reviewer is not None else None
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        uploaded_file = attrs.get("file")
+        if uploaded_file is not None:
+            media_format = str(attrs.get("media_format") or Clip.MediaFormat.MP4)
+            validate_uploaded_clip_file(uploaded_file, media_format)
+        return attrs

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from django.core.cache import cache
 from django.db.models import QuerySet
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
@@ -21,7 +22,11 @@ from audit.services import record_audit_event
 from .models import ScanType
 from .pdf import render_learner_logbook_pdf
 from .serializers import CredentialingProgressItemSerializer, ScanTypeSerializer
-from .services import compute_learner_progress, upsert_scan_type_config
+from .services import (
+    SCAN_TYPES_LIST_CACHE_KEY,
+    compute_learner_progress,
+    upsert_scan_type_config,
+)
 
 
 class ScanTypeViewSet(viewsets.ModelViewSet[ScanType]):
@@ -38,6 +43,20 @@ class ScanTypeViewSet(viewsets.ModelViewSet[ScanType]):
             .prefetch_related("rubric__criteria")
             .order_by("name")
         )
+
+    def list(self, request: Request, *args: object, **kwargs: object) -> Response:
+        if not request.query_params:
+            cached_payload = cache.get(SCAN_TYPES_LIST_CACHE_KEY)
+            if cached_payload is not None:
+                return Response(cached_payload)
+        response = super().list(request, *args, **kwargs)
+        if not request.query_params and response.status_code == status.HTTP_200_OK:
+            cache.set(SCAN_TYPES_LIST_CACHE_KEY, response.data, timeout=300)
+        return response
+
+    def perform_destroy(self, instance: ScanType) -> None:
+        super().perform_destroy(instance)
+        cache.delete(SCAN_TYPES_LIST_CACHE_KEY)
 
     def create(self, request: Request, *args: object, **kwargs: object) -> Response:
         assert isinstance(request.user, User)

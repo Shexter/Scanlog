@@ -11,6 +11,7 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import BasePermission, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.throttling import BaseThrottle
 
 from accounts.models import User
 from accounts.permissions import (
@@ -19,6 +20,7 @@ from accounts.permissions import (
     IsProgramDirector,
     IsReviewerOrDirector,
 )
+from accounts.throttles import UploadRateThrottle
 from reviews.models import FeedbackNote
 from reviews.serializers import (
     FeedbackNoteSerializer,
@@ -67,6 +69,11 @@ class ClipViewSet(
         if self.action == "create":
             return [IsAuthenticated(), IsLearner()]
         return list(super().get_permissions())  # type: ignore[arg-type]
+
+    def get_throttles(self) -> list[BaseThrottle]:
+        if self.action == "create":
+            return [UploadRateThrottle()]
+        return list(super().get_throttles())
 
     def get_queryset(self) -> QuerySet[Clip]:
         user = self.request.user

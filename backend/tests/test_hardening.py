@@ -53,10 +53,14 @@ def test_upload_rate_throttle_returns_429_when_budget_exceeded(settings: Any) ->
     client = APIClient()
     client.force_authenticate(user=learner)
 
-    first = client.post("/api/clips/", {"scan_type": str(st.id), "media_format": "mp4"}, format="json")
+    first = client.post(
+        "/api/clips/", {"scan_type": str(st.id), "media_format": "mp4"}, format="json"
+    )
     assert first.status_code == 201
 
-    second = client.post("/api/clips/", {"scan_type": str(st.id), "media_format": "mp4"}, format="json")
+    second = client.post(
+        "/api/clips/", {"scan_type": str(st.id), "media_format": "mp4"}, format="json"
+    )
     assert second.status_code == 429
     cache.clear()
 

@@ -9,7 +9,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import serializers, status, viewsets
 from rest_framework.authentication import SessionAuthentication
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -20,6 +20,7 @@ from audit.services import record_audit_event
 from .models import Cohort, User
 from .permissions import IsProgramDirector
 from .serializers import CohortSerializer, LoginSerializer, UserMeSerializer
+from .throttles import LoginRateThrottle
 
 
 @extend_schema(
@@ -45,6 +46,7 @@ def csrf_token_view(request: Request) -> Response:
 )
 @api_view(["POST"])
 @permission_classes([AllowAny])
+@throttle_classes([LoginRateThrottle])
 def login_view(request: Request) -> Response:
     # LEARN: DRF's APIView marks views csrf_exempt so SessionAuthentication can run
     # enforce_csrf, which it skips when anonymous! Explicitly calling enforce_csrf
