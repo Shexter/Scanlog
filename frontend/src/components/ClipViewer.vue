@@ -98,9 +98,11 @@ function normalizedPoint(e: PointerEvent): { nx: number; ny: number } | null {
   };
 }
 
+const snapshotBoxes = [...props.boxes];
+
 function findBoxAt(nx: number, ny: number): number {
-  for (let i = props.boxes.length - 1; i >= 0; i -= 1) {
-    const b = props.boxes[i]!;
+  for (let i = snapshotBoxes.length - 1; i >= 0; i -= 1) {
+    const b = snapshotBoxes[i]!;
     if (nx >= b.x && nx <= b.x + b.width && ny >= b.y && ny <= b.y + b.height) {
       return i;
     }
