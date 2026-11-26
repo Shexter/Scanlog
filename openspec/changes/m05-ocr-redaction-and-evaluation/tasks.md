@@ -6,7 +6,7 @@
 
 ## 2. TDD Green Phase (Tesseract Static-Overlay Engine & `eval/results.md`)
 
-- [ ] 2.1 Implement `backend/scans/ocr.py` and `eval/run_eval.py`, execute `make eval` to generate measured `eval/results.md` against downloaded public ultrasound samples, verify `make test`, `make lint`, and `make typecheck` exit `0`, and commit (`feat(m5): implement static-overlay tesseract ocr and reproducible eval benchmark`)
+- [x] 2.1 Implement `backend/scans/ocr.py` and `eval/run_eval.py`, execute `make eval` to generate measured `eval/results.md` against downloaded public ultrasound samples, verify `make test`, `make lint`, and `make typecheck` exit `0`, and commit (`feat(m5): implement static-overlay tesseract ocr and reproducible eval benchmark`)
 
 ## 3. Learning Harness (Lesson 05)
 
