@@ -10,4 +10,4 @@
 
 ## 3. Learning Harness (Lesson 06)
 
-- [ ] 3.1 Write `learn/06-vue-fundamentals-for-react-devs.md` (`.vue` `<script setup>` vs JSX, `ref`/`computed`/`watch` vs hooks, Pinia + `storeToRefs` vs Zustand, `router.beforeEach`, OpenAPI client codegen, verified `file:line` tour, exercises, and 5-question quiz) and commit (`docs(learn): add lesson 06 vue sfc, pinia, router, and openapi client`)
+- [x] 3.1 Write `learn/06-vue-fundamentals-for-react-devs.md` (`.vue` `<script setup>` vs JSX, `ref`/`computed`/`watch` vs hooks, Pinia + `storeToRefs` vs Zustand, `router.beforeEach`, OpenAPI client codegen, verified `file:line` tour, exercises, and 5-question quiz) and commit (`docs(learn): add lesson 06 vue sfc, pinia, router, and openapi client`)
