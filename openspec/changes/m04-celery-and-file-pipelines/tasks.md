@@ -10,4 +10,4 @@
 
 ## 3. Learning Harness (Lesson 04)
 
-- [ ] 3.1 Write `learn/04-celery-and-file-pipelines.md` (Celery `chain()` & idempotency vs FastAPI `BackgroundTasks`, presigned S3v4 URLs, DICOM PS3.15 scrubbing, verified `file:line` tour, exercises, and 5-question quiz) and commit (`docs(learn): add lesson 04 celery chains, s3 signed urls, and dicom scrubbing`)
+- [x] 3.1 Write `learn/04-celery-and-file-pipelines.md` (Celery `chain()` & idempotency vs FastAPI `BackgroundTasks`, presigned S3v4 URLs, DICOM PS3.15 scrubbing, verified `file:line` tour, exercises, and 5-question quiz) and commit (`docs(learn): add lesson 04 celery chains, s3 signed urls, and dicom scrubbing`)
