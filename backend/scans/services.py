@@ -22,14 +22,7 @@ from scans.tasks import apply_redaction, enqueue_deid_pipeline
 
 def visible_clips_for(user: User) -> QuerySet[Clip]:
     """Return the N+1-free base QuerySet of Clips `user` is permitted to see (ADR-0007)."""
-    base = Clip.objects.select_related(
-        "learner",
-        "scan_type",
-        "cohort",
-        "assigned_reviewer",
-        "review",
-        "review__reviewer",
-    ).prefetch_related("redaction_boxes")
+    base = Clip.objects.all()
 
     if not user.is_authenticated or not user.is_active:
         return base.none()
