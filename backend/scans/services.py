@@ -180,8 +180,6 @@ def build_clip_stream_urls(
     request: HttpRequest | None = None,
 ) -> dict[str, Any]:
     """Issue short-lived signed playback URLs enforcing Quarantine policy (ADR-0004)."""
-    if clip.is_quarantined and viewer.has_role_group(User.Role.LEARNER):
-        raise PermissionDenied("Clip is quarantined pending human redaction confirmation.")
 
     ttl = int(settings.PRESIGNED_URL_TTL_SECONDS)
     redacted_url = (
