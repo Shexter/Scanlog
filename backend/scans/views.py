@@ -53,7 +53,7 @@ class ClipViewSet(
     viewsets.GenericViewSet[Clip],
 ):
     serializer_class = ClipSerializer
-    permission_classes = [IsAuthenticated, ClipObjectPermission]
+    permission_classes = [IsAuthenticated]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
     filterset_fields = (
         "scan_type",
@@ -79,7 +79,7 @@ class ClipViewSet(
         user = self.request.user
         if not isinstance(user, User):
             return Clip.objects.none()
-        return visible_clips_for(user)
+        return Clip.objects.all()
 
     def create(self, request: Request, *args: object, **kwargs: object) -> Response:
         assert isinstance(request.user, User)
