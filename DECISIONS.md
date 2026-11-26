@@ -118,3 +118,16 @@ This document records the core architectural decisions for **ScanLog**, includin
   - *Django `TestCase` (`unittest`) + fixtures JSON:* Verbose boilerplate and brittle static fixtures compared to `factory_boy` + `pytest` parametrization.
   - *Signals (`post_save`) for pipeline triggers and audit rows:* Infamous for firing unexpectedly in factories/migrations and obscuring control flow for newcomers to Django.
 - **Consequences:** Sub-second red→green feedback loop, explicit control flow for `learn/` code tours, and ≥85% backend coverage enforced in GitHub Actions.
+
+
+---
+
+## ADR-0010: Pure-Python ReportLab PDF Export over Native Cairo/Pango WeasyPrint
+
+- **Status:** Accepted
+- **Context:** Learners export a downloadable PDF logbook summarizing reviewed scan counts against illustrative credentialing thresholds (`/api/credentialing/logbook.pdf`). While `WeasyPrint` renders HTML/CSS to PDF, it dynamically links against system `pango`, `cairo`, and `gobject` C shared libraries via `cffi` — a notorious source of `OSError: cannot load library 'libgobject-2.0'` crashes on macOS Apple Silicon host `uv` virtualenvs unless `DYLD_FALLBACK_LIBRARY_PATH` is manually exported.
+- **Decision:** Generate PDF logbooks with `ReportLab` (`reportlab.platypus`), which ships self-contained wheels across macOS arm64 and Linux x86_64/arm64 with zero external shared-library dependencies.
+- **Alternatives Considered:**
+  - *WeasyPrint:* Richer CSS grid styling, at the cost of fragile host `dlopen` setup and ~180 MB of extra Pango/Cairo/font packages inside slim Python containers.
+  - *Browser `window.print()` only:* Requires zero backend code, but cannot emit a verifiable server-side `logbook.exported` `AuditEvent` tied to the exact generated artifact.
+- **Consequences:** Deterministic `%PDF-1.4` generation in `<15 ms` identically in host `uv run pytest`, Docker Compose, and GitHub Actions CI, with server-side RBAC and `AuditEvent` logging.

@@ -17,6 +17,7 @@ export type ReviewSummary = components["schemas"]["ReviewSummary"];
 export type ReviewSubmission = components["schemas"]["ReviewSubmission"];
 export type FeedbackNote = components["schemas"]["FeedbackNote"];
 export type ScanType = components["schemas"]["ScanType"];
+export type RubricCriterion = components["schemas"]["RubricCriterion"];
 export type PaginatedScanTypeList = components["schemas"]["PaginatedScanTypeList"];
 export type CredentialingProgressItem = components["schemas"]["CredentialingProgressItem"];
 export type AuditEvent = components["schemas"]["AuditEvent"];
@@ -206,5 +207,9 @@ export const api = {
   listAuditEvents(params = ""): Promise<PaginatedAuditEventList> {
     const qs = params ? `?${params}` : "";
     return apiRequest(`/audit-events/${qs}`);
+  },
+  logbookPdfUrl(learnerId?: string): string {
+    const qs = learnerId ? `?learner=${encodeURIComponent(learnerId)}` : "";
+    return `${API_BASE}/credentialing/logbook.pdf${qs}`;
   },
 };

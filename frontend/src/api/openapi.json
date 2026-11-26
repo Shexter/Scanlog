@@ -1231,6 +1231,33 @@
                 }
             }
         },
+        "/api/credentialing/logbook.pdf": {
+            "get": {
+                "operationId": "credentialing_logbook.pdf_retrieve",
+                "summary": "Export downloadable PDF POCUS training logbook",
+                "tags": [
+                    "credentialing"
+                ],
+                "security": [
+                    {
+                        "cookieAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "description": ""
+                    }
+                }
+            }
+        },
         "/api/credentialing/progress/": {
             "get": {
                 "operationId": "credentialing_progress_list",

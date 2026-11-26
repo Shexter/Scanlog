@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from django.db.models import QuerySet
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import status, viewsets
 from rest_framework.decorators import api_view, permission_classes
@@ -13,8 +15,11 @@ from rest_framework.response import Response
 
 from accounts.models import User
 from accounts.permissions import IsProgramDirector
+from audit.models import AuditEvent
+from audit.services import record_audit_event
 
 from .models import ScanType
+from .pdf import render_learner_logbook_pdf
 from .serializers import CredentialingProgressItemSerializer, ScanTypeSerializer
 from .services import compute_learner_progress, upsert_scan_type_config
 
@@ -84,3 +89,35 @@ def credentialing_progress_view(request: Request) -> Response:
 
     progress = compute_learner_progress(target_learner)
     return Response(progress)
+
+
+@extend_schema(
+    summary="Export downloadable PDF POCUS training logbook",
+    responses={(200, "application/pdf"): OpenApiTypes.BINARY},
+)
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def credentialing_logbook_pdf_view(request: Request) -> HttpResponse:
+    assert isinstance(request.user, User)
+    target_learner = request.user
+
+    learner_param = request.query_params.get("learner")
+    if learner_param and str(request.user.id) != learner_param:
+        if not request.user.has_role_group(User.Role.PROGRAM_DIRECTOR):
+            return Response({"detail": "Forbidden."}, status=status.HTTP_403_FORBIDDEN)
+        target_learner = get_object_or_404(User, pk=learner_param)
+
+    pdf_bytes = render_learner_logbook_pdf(target_learner)
+    record_audit_event(
+        actor=request.user,
+        action=AuditEvent.Action.LOGBOOK_EXPORTED,
+        target_type="logbook",
+        target_id=str(target_learner.id),
+        metadata={"learner_username": target_learner.username, "bytes": len(pdf_bytes)},
+        request=request._request,
+    )
+    response = HttpResponse(pdf_bytes, content_type="application/pdf")
+    response["Content-Disposition"] = (
+        f'attachment; filename="scanlog-logbook-{target_learner.username}.pdf"'
+    )
+    return response

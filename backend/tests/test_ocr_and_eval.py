@@ -103,7 +103,9 @@ def test_uploaded_mp4_with_burned_in_phi_is_automatically_blacked_out(
         {
             "scan_type": str(scan_type.id),
             "media_format": "mp4",
-            "file": SimpleUploadedFile("phi_input.mp4", in_mp4.read_bytes(), content_type="video/mp4"),
+            "file": SimpleUploadedFile(
+                "phi_input.mp4", in_mp4.read_bytes(), content_type="video/mp4"
+            ),
         },
         format="multipart",
     )

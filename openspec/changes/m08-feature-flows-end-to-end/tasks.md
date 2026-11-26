@@ -6,7 +6,7 @@
 
 ## 2. TDD Green Phase (PDF Generator, Vue Workspaces & Design Detector)
 
-- [ ] 2.1 Add `ADR-0010` in `DECISIONS.md`, implement `backend/credentialing/pdf.py` + `GET /api/credentialing/logbook.pdf`, run `make schema`, implement `LearnerDashboardView.vue`, `ReviewerQueueView.vue`, `ClipDetailView.vue`, and `DirectorConsoleView.vue`, run `impeccable detect --json frontend/src`, verify `make test`, `make lint`, `make typecheck`, and `cd frontend && npm run build` exit `0`, and commit (`feat(m8): implement pdf export, review workspace, progress dashboard, and audit ui`)
+- [x] 2.1 Add `ADR-0010` in `DECISIONS.md`, implement `backend/credentialing/pdf.py` + `GET /api/credentialing/logbook.pdf`, run `make schema`, implement `LearnerDashboardView.vue`, `ReviewerQueueView.vue`, `ClipDetailView.vue`, and `DirectorConsoleView.vue`, run `impeccable detect --json frontend/src`, verify `make test`, `make lint`, `make typecheck`, and `cd frontend && npm run build` exit `0`, and commit (`feat(m8): implement pdf export, review workspace, progress dashboard, and audit ui`)
 
 ## 3. Learning Harness (Lesson 08)
 

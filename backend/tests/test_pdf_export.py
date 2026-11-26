@@ -43,7 +43,9 @@ def test_learner_exports_own_pdf_logbook_and_cannot_export_other_learner() -> No
     res = client.get("/api/credentialing/logbook.pdf")
     assert res.status_code == 200
     assert res["Content-Type"] == "application/pdf"
-    pdf_bytes = b"".join(res.streaming_content) if hasattr(res, "streaming_content") else res.content
+    pdf_bytes = (
+        b"".join(res.streaming_content) if hasattr(res, "streaming_content") else res.content
+    )
     assert pdf_bytes.startswith(b"%PDF-")
     assert len(pdf_bytes) > 500
 
