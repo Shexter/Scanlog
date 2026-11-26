@@ -10,4 +10,4 @@
 
 ## 3. Learning Harness (Lesson 10)
 
-- [ ] 3.1 Write `learn/10-security-and-performance.md` (DRF throttling, magic-byte file verification & stream cursor rewind, CSP/HSTS/SameSite defense-in-depth, cache invalidation, keyboard a11y, verified `file:line` tour, exercises, and 5-question quiz) and commit (`docs(learn): add lesson 10 security hardening, caching, and accessibility`)
+- [x] 3.1 Write `learn/10-security-and-performance.md` (DRF throttling, magic-byte file verification & stream cursor rewind, CSP/HSTS/SameSite defense-in-depth, cache invalidation, keyboard a11y, verified `file:line` tour, exercises, and 5-question quiz) and commit (`docs(learn): add lesson 10 security hardening, caching, and accessibility`)
