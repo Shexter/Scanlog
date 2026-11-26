@@ -6,7 +6,7 @@
 
 ## 2. TDD Green Phase (`ClipViewer.vue`)
 
-- [ ] 2.1 Implement `frontend/src/components/ClipViewer.vue`, verifying `make test`, `make lint`, `make typecheck`, and `cd frontend && npm run build` exit `0`, then commit (`feat(m7): implement custom clip viewer with canvas redaction editor and scrubber`)
+- [x] 2.1 Implement `frontend/src/components/ClipViewer.vue`, verifying `make test`, `make lint`, `make typecheck`, and `cd frontend && npm run build` exit `0`, then commit (`feat(m7): implement custom clip viewer with canvas redaction editor and scrubber`)
 
 ## 3. Learning Harness (Lesson 07)
 
