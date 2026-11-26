@@ -10,4 +10,4 @@
 
 ## 3. Learning Harness (Lesson 08)
 
-- [ ] 3.1 Write `learn/08-feature-flows-end-to-end.md` (data fetching patterns in Vue vs `useEffect`/TanStack Query, multipart `FormData` + CSRF, Blob PDF downloads, verified `file:line` tour, traced Reviewer confirmation + rubric score flow, exercises, and 5-question quiz) and commit (`docs(learn): add lesson 08 end-to-end vue and drf feature flows`)
+- [x] 3.1 Write `learn/08-feature-flows-end-to-end.md` (data fetching patterns in Vue vs `useEffect`/TanStack Query, multipart `FormData` + CSRF, Blob PDF downloads, verified `file:line` tour, traced Reviewer confirmation + rubric score flow, exercises, and 5-question quiz) and commit (`docs(learn): add lesson 08 end-to-end vue and drf feature flows`)
