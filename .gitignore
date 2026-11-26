@@ -13,6 +13,7 @@ backend/.venv/
 backend/.coverage
 backend/htmlcov/
 backend/db.sqlite3
+backend/e2e_db.sqlite3
 backend/media/
 backend/staticfiles/
 

@@ -108,6 +108,7 @@ textarea {
   background: var(--bg-elevated);
   color: var(--text-primary);
   font-weight: 500;
+  text-decoration: none;
   cursor: pointer;
   transition: background-color 160ms ease-out, border-color 160ms ease-out;
 }
@@ -115,6 +116,7 @@ textarea {
 .btn:hover:not(:disabled) {
   background: #223041;
   border-color: #49627e;
+  color: var(--text-primary);
 }
 
 .btn:disabled {
@@ -132,6 +134,7 @@ textarea {
 .btn-primary:hover:not(:disabled) {
   background: var(--accent-primary-hover);
   border-color: var(--accent-primary-hover);
+  color: var(--accent-ink);
 }
 
 .btn-danger {

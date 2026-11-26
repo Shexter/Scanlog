@@ -52,6 +52,6 @@ test("Reviewer confirms quarantined clip & scores rubric -> Learner & Director v
   await page.getByRole("button", { name: "Program Director", exact: true }).click();
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Program Director Console" })).toBeVisible();
-  await expect(page.getByText("redaction.confirmed").first()).toBeVisible();
+  await expect(page.getByRole("cell", { name: "redaction.confirmed" }).first()).toBeVisible();
   await maybeCaptureFrame(page, 7);
 });

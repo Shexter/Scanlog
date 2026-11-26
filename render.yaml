@@ -1,0 +1,69 @@
+services:
+  - type: web
+    name: scanlog-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    startCommand: >
+      sh -c "uv run python manage.py migrate --noinput &&
+             uv run python manage.py collectstatic --noinput &&
+             uv run python manage.py seed_demo &&
+             uv run gunicorn config.wsgi:application --bind 0.0.0.0:$PORT"
+    healthCheckPath: /api/health/
+    envVars:
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: scanlog-db
+          property: connectionString
+      - key: CELERY_BROKER_URL
+        fromService:
+          type: redis
+          name: scanlog-redis
+          property: connectionString
+
+  - type: worker
+    name: scanlog-celery-worker
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    startCommand: uv run celery -A config worker -l info
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: scanlog-db
+          property: connectionString
+      - key: CELERY_BROKER_URL
+        fromService:
+          type: redis
+          name: scanlog-redis
+          property: connectionString
+
+  - type: worker
+    name: scanlog-celery-beat
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    startCommand: uv run celery -A config beat -l info
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: scanlog-db
+          property: connectionString
+      - key: CELERY_BROKER_URL
+        fromService:
+          type: redis
+          name: scanlog-redis
+          property: connectionString
+
+  - type: redis
+    name: scanlog-redis
+    ipAllowList: []
+
+databases:
+  - name: scanlog-db
+    databaseName: scanlog
+    user: scanlog
