@@ -4,16 +4,20 @@ from __future__ import annotations
 
 from typing import Any
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Count, Q, QuerySet
 from django.http import HttpRequest
 from django.utils import timezone
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.exceptions import ValidationError as DRFValidationError
 
 from accounts.models import Cohort, User
 from audit.models import AuditEvent
 from audit.services import record_audit_event
 from scans.models import Clip, RedactionBox
+from scans.storage import generate_signed_read_url, object_exists, put_object_bytes
+from scans.tasks import apply_redaction, enqueue_deid_pipeline
 
 
 def visible_clips_for(user: User) -> QuerySet[Clip]:
@@ -79,9 +83,34 @@ def create_clip_submission(
     validated_data: dict[str, Any],
     request: HttpRequest | None = None,
 ) -> Clip:
-    """Persist a new quarantined Clip, auto-assign a Cohort Reviewer, and record audit."""
+    """Persist a new quarantined Clip, store raw upload, assign Reviewer, and enqueue Celery."""
+    uploaded_file = validated_data.pop("file", None)
+    if not validated_data.get("original_filename"):
+        validated_data["original_filename"] = (
+            getattr(uploaded_file, "name", None) or "uploaded_clip"
+        )
+
     clip = Clip.objects.create(learner=learner, **validated_data)
     assign_least_loaded_reviewer(clip)
+
+    if uploaded_file is not None:
+        raw_bytes = bytes(uploaded_file.read())
+        ext = "dcm" if clip.media_format == Clip.MediaFormat.DICOM else "mp4"
+        raw_key = f"quarantine/raw/{clip.id}/upload.{ext}"
+        content_type = "application/dicom" if ext == "dcm" else "video/mp4"
+        put_object_bytes(raw_key, raw_bytes, content_type=content_type)
+        clip.raw_key = raw_key
+        clip.file_size_bytes = len(raw_bytes)
+        clip.save(update_fields=["raw_key", "file_size_bytes", "updated_at"])
+
+        # LEARN: In production Postgres, enqueue on transaction.on_commit() so Celery
+        # workers never query the Clip row before the HTTP transaction commits!
+        if settings.CELERY_TASK_ALWAYS_EAGER:
+            enqueue_deid_pipeline(str(clip.id))
+        else:
+            clip_id_str = str(clip.id)
+            transaction.on_commit(lambda: enqueue_deid_pipeline(clip_id_str))
+
     record_audit_event(
         actor=learner,
         action=AuditEvent.Action.CLIP_UPLOADED,
@@ -94,6 +123,7 @@ def create_clip_submission(
         },
         request=request,
     )
+    clip.refresh_from_db()
     return clip
 
 
@@ -105,7 +135,7 @@ def replace_redaction_boxes(
     boxes_data: list[dict[str, Any]],
     request: HttpRequest | None = None,
 ) -> Clip:
-    """Replace `clip.redaction_boxes` while quarantined and record `redaction.updated`."""
+    """Replace `clip.redaction_boxes` while quarantined, re-render MP4, and audit."""
     if not clip.is_quarantined and not actor.has_role_group(User.Role.PROGRAM_DIRECTOR):
         raise DRFValidationError("Cannot modify redaction boxes after confirmation.")
 
@@ -125,6 +155,12 @@ def replace_redaction_boxes(
         new_boxes.append(box)
     RedactionBox.objects.bulk_create(new_boxes)
 
+    if settings.CELERY_TASK_ALWAYS_EAGER:
+        apply_redaction.delay(str(clip.id))
+    else:
+        cid = str(clip.id)
+        transaction.on_commit(lambda: apply_redaction.delay(cid))
+
     record_audit_event(
         actor=actor,
         action=AuditEvent.Action.REDACTION_UPDATED,
@@ -133,7 +169,51 @@ def replace_redaction_boxes(
         metadata={"box_count": len(new_boxes)},
         request=request,
     )
+    clip.refresh_from_db()
     return clip
+
+
+def build_clip_stream_urls(
+    *,
+    clip: Clip,
+    viewer: User,
+    request: HttpRequest | None = None,
+) -> dict[str, Any]:
+    """Issue short-lived signed playback URLs enforcing Quarantine policy (ADR-0004)."""
+    if clip.is_quarantined and viewer.has_role_group(User.Role.LEARNER):
+        raise PermissionDenied("Clip is quarantined pending human redaction confirmation.")
+
+    ttl = int(settings.PRESIGNED_URL_TTL_SECONDS)
+    redacted_url = (
+        generate_signed_read_url(clip.redacted_key, ttl_seconds=ttl)
+        if clip.redacted_key and object_exists(clip.redacted_key)
+        else None
+    )
+
+    source_key = f"quarantine/source/{clip.id}.mp4"
+    can_view_raw = clip.is_quarantined and (
+        viewer.has_role_group(User.Role.REVIEWER)
+        or viewer.has_role_group(User.Role.PROGRAM_DIRECTOR)
+    )
+    raw_source_url = (
+        generate_signed_read_url(source_key, ttl_seconds=ttl)
+        if can_view_raw and object_exists(source_key)
+        else None
+    )
+
+    record_audit_event(
+        actor=viewer,
+        action=AuditEvent.Action.CLIP_VIEWED,
+        target_type="clip",
+        target_id=str(clip.id),
+        metadata={"quarantined": clip.is_quarantined},
+        request=request,
+    )
+    return {
+        "redacted_url": redacted_url,
+        "raw_source_url": raw_source_url,
+        "expires_in": ttl,
+    }
 
 
 @transaction.atomic

@@ -26,7 +26,15 @@ class ReassignClipSerializer(serializers.Serializer[dict[str, Any]]):
     reviewer_id = serializers.UUIDField()
 
 
+class ClipStreamUrlsSerializer(serializers.Serializer[dict[str, Any]]):
+    redacted_url = serializers.CharField(allow_null=True)
+    raw_source_url = serializers.CharField(allow_null=True)
+    expires_in = serializers.IntegerField()
+
+
 class ClipSerializer(serializers.ModelSerializer[Clip]):
+    file = serializers.FileField(write_only=True, required=False)
+    original_filename = serializers.CharField(max_length=255, required=False)
     scan_type_code = serializers.CharField(source="scan_type.code", read_only=True)
     scan_type_name = serializers.CharField(source="scan_type.name", read_only=True)
     learner_username = serializers.CharField(source="learner.username", read_only=True)
@@ -47,6 +55,7 @@ class ClipSerializer(serializers.ModelSerializer[Clip]):
             "assigned_reviewer",
             "assigned_reviewer_username",
             "original_filename",
+            "file",
             "media_format",
             "file_size_bytes",
             "duration_ms",

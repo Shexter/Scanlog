@@ -200,3 +200,9 @@ CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE = TIME_ZONE
+CELERY_BEAT_SCHEDULE = {
+    "purge-confirmed-raw-media-every-15m": {
+        "task": "scans.tasks.purge_confirmed_raw_media",
+        "schedule": 900.0,
+    },
+}

@@ -6,7 +6,7 @@
 
 ## 2. TDD Green Phase (Storage, DICOM Scrubber, FFmpeg Renderer, Celery Chain & Data Script)
 
-- [ ] 2.1 Implement `backend/scans/{storage,dicom_scrub,media,ocr,tasks}.py`, wire multipart upload + `/stream/` + `/api/media/signed/` + `CELERY_BEAT_SCHEDULE`, add `scripts/download_data.py`, verify `make test`, `make lint`, and `make typecheck` exit `0`, and commit (`feat(m4): implement s3 signed urls, dicom ps315 scrubber, and celery de-id chain`)
+- [x] 2.1 Implement `backend/scans/{storage,dicom_scrub,media,ocr,tasks}.py`, wire multipart upload + `/stream/` + `/api/media/signed/` + `CELERY_BEAT_SCHEDULE`, add `scripts/download_data.py`, verify `make test`, `make lint`, and `make typecheck` exit `0`, and commit (`feat(m4): implement s3 signed urls, dicom ps315 scrubber, and celery de-id chain`)
 
 ## 3. Learning Harness (Lesson 04)
 

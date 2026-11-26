@@ -24,14 +24,16 @@ from scans.tasks import purge_confirmed_raw_media
 from tests.factories import CohortFactory, ScanTypeFactory, UserFactory
 
 
-def _build_synthetic_dicom_bytes(*, patient_name: str = "DOE^JANE", mrn: str = "MRN-998877") -> bytes:
+def _build_synthetic_dicom_bytes(
+    *, patient_name: str = "DOE^JANE", mrn: str = "MRN-998877"
+) -> bytes:
     file_meta = FileMetaDataset()
     orig_sop_uid = generate_uid()
     file_meta.MediaStorageSOPClassUID = UltrasoundImageStorage
     file_meta.MediaStorageSOPInstanceUID = orig_sop_uid
     file_meta.TransferSyntaxUID = ExplicitVRLittleEndian
 
-    ds = FileDataset(None, {}, file_meta=file_meta, preamble=b"\0" * 128)
+    ds = FileDataset("", {}, file_meta=file_meta, preamble=b"\0" * 128)
     ds.SOPClassUID = UltrasoundImageStorage
     ds.SOPInstanceUID = orig_sop_uid
     ds.StudyInstanceUID = generate_uid()
@@ -203,7 +205,7 @@ def test_end_to_end_upload_pipeline_quarantine_stream_and_beat_purge(
     assert "redacted_url" in rev_stream.json()
     assert rev_stream.json()["raw_source_url"] is not None
 
-    # Reviewer draws a redaction box covering top half (x=0.1, y=0.1, w=0.5, h=0.3) -> re-renders MP4
+    # Reviewer draws a manual redaction box (x=0.1, y=0.1, w=0.5, h=0.3) -> re-renders MP4
     upd = client.put(
         f"/api/clips/{clip.id}/redactions/",
         {"boxes": [{"x": 0.1, "y": 0.1, "width": 0.5, "height": 0.3, "source": "manual"}]},
@@ -211,7 +213,7 @@ def test_end_to_end_upload_pipeline_quarantine_stream_and_beat_purge(
     )
     assert upd.status_code == 200
 
-    # Verify burned pixels inside redacted MP4 are black (< 12) while bottom-right stays bright (> 150)!
+    # Verify burned pixels inside box are black (< 12) while bottom-right stays bright (> 150)
     redacted_path = tmp_path / clip.redacted_key
     sampled = extract_sampled_frames(redacted_path, max_frames=1)[0]
     h, w, _ = sampled.shape

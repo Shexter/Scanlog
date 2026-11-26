@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import BasePermission, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -29,10 +30,12 @@ from reviews.services import create_feedback_note, submit_clip_review
 from .models import Clip
 from .serializers import (
     ClipSerializer,
+    ClipStreamUrlsSerializer,
     ReassignClipSerializer,
     RedactionBoxUpdateSerializer,
 )
 from .services import (
+    build_clip_stream_urls,
     confirm_clip_redaction,
     create_clip_submission,
     reassign_clip_reviewer,
@@ -49,6 +52,7 @@ class ClipViewSet(
 ):
     serializer_class = ClipSerializer
     permission_classes = [IsAuthenticated, ClipObjectPermission]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
     filterset_fields = (
         "scan_type",
         "scan_type__code",
@@ -81,6 +85,23 @@ class ClipViewSet(
         )
         refreshed = self.get_queryset().get(pk=clip.pk)
         return Response(self.get_serializer(refreshed).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(responses={200: ClipStreamUrlsSerializer})
+    @action(
+        detail=True,
+        methods=["get"],
+        url_path="stream",
+        permission_classes=[IsAuthenticated, ClipObjectPermission],
+    )
+    def stream(self, request: Request, pk: str | None = None) -> Response:
+        assert isinstance(request.user, User)
+        clip = self.get_object()
+        payload = build_clip_stream_urls(
+            clip=clip,
+            viewer=request.user,
+            request=request._request,
+        )
+        return Response(payload)
 
     @extend_schema(request=RedactionBoxUpdateSerializer, responses={200: ClipSerializer})
     @action(
