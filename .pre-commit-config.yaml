@@ -21,7 +21,7 @@ repos:
     hooks:
       - id: backend-mypy
         name: backend mypy
-        entry: bash -c 'cd backend && uv run mypy config'
+        entry: bash -c 'cd backend && uv run mypy .'
         language: system
         types: [python]
         pass_filenames: false

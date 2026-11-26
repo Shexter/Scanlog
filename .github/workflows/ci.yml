@@ -61,14 +61,15 @@ jobs:
         working-directory: backend
         run: uv run mypy .
 
-      - name: Pytest with coverage
+      - name: Pytest with coverage (>=85% gate)
         working-directory: backend
         env:
           DATABASE_URL: postgres://scanlog:scanlog@localhost:5432/scanlog_test
-          REDIS_URL: redis://localhost:6379/0
+          CELERY_BROKER_URL: redis://localhost:6379/0
+          CELERY_RESULT_BACKEND: redis://localhost:6379/1
           CELERY_TASK_ALWAYS_EAGER: "true"
           USE_S3: "false"
-        run: uv run pytest --cov=. --cov-report=term-missing --cov-report=xml
+        run: uv run pytest --cov=. --cov-fail-under=85 --cov-report=term-missing --cov-report=xml
 
   frontend:
     name: Frontend (ESLint, vue-tsc, Vitest, Build)
