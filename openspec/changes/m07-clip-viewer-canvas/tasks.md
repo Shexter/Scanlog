@@ -10,4 +10,4 @@
 
 ## 3. Learning Harness (Lesson 07)
 
-- [ ] 3.1 Write `learn/07-vue-components-canvas-and-testing.md` (template `ref` vs `useRef`, `defineProps`/`defineEmits` vs React callbacks, `<canvas>` coordinate normalization, Vitest + `@vue/test-utils` async DOM flushing, verified `file:line` tour, exercises, and 5-question quiz) and commit (`docs(learn): add lesson 07 vue template refs, canvas events, and vitest`)
+- [x] 3.1 Write `learn/07-vue-components-canvas-and-testing.md` (template `ref` vs `useRef`, `defineProps`/`defineEmits` vs React callbacks, `<canvas>` coordinate normalization, Vitest + `@vue/test-utils` async DOM flushing, verified `file:line` tour, exercises, and 5-question quiz) and commit (`docs(learn): add lesson 07 vue template refs, canvas events, and vitest`)
