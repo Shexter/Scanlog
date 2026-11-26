@@ -5,8 +5,7 @@ import { useAuthStore } from "@/stores/auth";
 
 const authStore = useAuthStore();
 // LEARN: storeToRefs preserves Vue reactivity when destructuring Pinia state/getters!
-const { user, isAuthenticated, isLearner, isReviewer, isProgramDirector } =
-  storeToRefs(authStore);
+const { user, isAuthenticated, isLearner, isReviewer, isProgramDirector } = authStore;
 const router = useRouter();
 
 const disclaimer =
