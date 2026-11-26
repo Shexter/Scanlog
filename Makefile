@@ -27,3 +27,8 @@ lint:
 typecheck:
 	cd backend && uv run mypy .
 	cd frontend && npm run typecheck
+
+schema:
+	mkdir -p frontend/src/api
+	cd backend && uv run python manage.py spectacular --format openapi-json --file ../frontend/src/api/openapi.json
+	cd frontend && npm run generate:api
