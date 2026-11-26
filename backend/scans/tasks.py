@@ -125,7 +125,6 @@ def detect_burned_in_text(clip_id: str) -> str:
 
         detected = detect_burned_in_text_boxes(sampled_frames)
         # Idempotent retry safety: replace only automated OCR boxes, preserving manual ones
-        clip.redaction_boxes.filter(source=RedactionBox.Source.OCR).delete()
         RedactionBox.objects.bulk_create(
             [
                 RedactionBox(
