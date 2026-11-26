@@ -10,4 +10,4 @@
 
 ## 3. Learning Harness (Lesson 05)
 
-- [ ] 3.1 Write `learn/05-ocr-redaction-and-evaluation.md` (temporal median static-overlay OCR, Tesseract preprocessing & box merging, precision/recall definitions for privacy redaction, verified `file:line` tour, exercises, and 5-question quiz) and commit (`docs(learn): add lesson 05 static-overlay ocr and redactor evaluation`)
+- [x] 3.1 Write `learn/05-ocr-redaction-and-evaluation.md` (temporal median static-overlay OCR, Tesseract preprocessing & box merging, precision/recall definitions for privacy redaction, verified `file:line` tour, exercises, and 5-question quiz) and commit (`docs(learn): add lesson 05 static-overlay ocr and redactor evaluation`)
