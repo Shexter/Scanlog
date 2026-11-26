@@ -13,9 +13,10 @@ from rest_framework.test import APIClient
 
 from accounts.models import User
 from scans.media import extract_sampled_frames, render_frames_to_mp4
-from scans.models import Clip
+from scans.models import Clip, RedactionBox
 from scans.ocr import box_coverage_ratio, detect_burned_in_text_boxes
-from tests.factories import ScanTypeFactory, UserFactory
+from scans.tasks import detect_burned_in_text
+from tests.factories import RedactionBoxFactory, ScanTypeFactory, UserFactory
 
 
 def _render_phi_ultrasound_frames(
@@ -122,3 +123,10 @@ def test_uploaded_mp4_with_burned_in_phi_is_automatically_blacked_out(
         int(gt["x"] * w) : int((gt["x"] + gt["width"]) * w),
     ]
     assert float(region.mean()) < 15.0
+
+    # Retrying detect_burned_in_text must replace OCR boxes idempotently while keeping manual boxes
+    RedactionBoxFactory(clip=clip, source=RedactionBox.Source.MANUAL, x=0.5, y=0.5)
+    ocr_before = clip.redaction_boxes.filter(source=RedactionBox.Source.OCR).count()
+    detect_burned_in_text(str(clip.id))
+    assert clip.redaction_boxes.filter(source=RedactionBox.Source.OCR).count() == ocr_before
+    assert clip.redaction_boxes.filter(source=RedactionBox.Source.MANUAL).count() == 1

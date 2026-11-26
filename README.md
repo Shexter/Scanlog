@@ -27,7 +27,7 @@ Reproducible with one command against verified open-licensed ultrasound imagery 
 |---|---|
 | **PHI Region Recall** | **100.0%** (`90 / 90` burned-in PHI lines across high, medium, and dim-gain contrast tiers) |
 | **Redaction Box Precision** | **86.4%** (`92.7%` F1 — intentionally recall-biased prior to human Reviewer confirmation) |
-| **Mean Pipeline Latency / Clip** | **581 ms** per 45-frame H.264 clip (`517 ms` median) |
+| **Mean Pipeline Latency / Clip** | **581 ms** per 45-frame H.264 clip (`556 ms` median) |
 | **Static-Overlay OCR Speedup** | **46.0x faster** than naive per-frame OCR via temporal-median keyframe projection |
 
 ---
