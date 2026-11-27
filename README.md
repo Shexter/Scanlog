@@ -1,6 +1,6 @@
 # ScanLog — POCUS Training Logbook, Burned-in PHI Redactor & QA Review Platform
 
-[![CI](https://github.com/timothylauw/Scanlog/actions/workflows/ci.yml/badge.svg)](./.github/workflows/ci.yml)
+[![CI](https://github.com/Shexter/Scanlog/actions/workflows/ci.yml/badge.svg)](https://github.com/Shexter/Scanlog/actions/workflows/ci.yml)
 ![Backend Coverage](https://img.shields.io/badge/backend%20coverage-94%25-10b981)
 ![Stack](https://img.shields.io/badge/stack-Django%205%20%7C%20DRF%20%7C%20Celery%20%7C%20Vue%203%20%7C%20TypeScript-2dd4bf)
 
@@ -27,10 +27,10 @@ Reproducible with one command against verified open-licensed ultrasound imagery 
 
 | Metric | Measured Result |
 |---|---|
-| **PHI Region Recall** | **100.0%** (`90 / 90` burned-in PHI lines across high, medium, and dim-gain contrast tiers) |
-| **Redaction Box Precision** | **86.4%** (`92.7%` F1 — intentionally recall-biased prior to human Reviewer confirmation) |
-| **Mean Pipeline Latency / Clip** | **581 ms** per 45-frame H.264 clip (`556 ms` median) |
-| **Static-Overlay OCR Speedup** | **46.0x faster** than naive per-frame OCR via temporal-median keyframe projection |
+| **PHI Region Recall** | **98.9%** (`89 / 90` burned-in PHI lines across high, medium, and dim-gain contrast tiers) |
+| **Redaction Box Precision** | **88.1%** (`89 / 101` boxes · `93.2%` F1 — recall-biased prior to human Reviewer confirmation) |
+| **Mean Pipeline Latency / Clip** | **~0.5 s (`476 ms` mean / `456 ms` median)** per 45-frame H.264 clip (`572 ms` p95) |
+| **Static-Overlay Keyframe Sampling** | **OCR on `5` sampled keyframes instead of all `45` frames** (`~358 ms` OCR stage) |
 
 ---
 

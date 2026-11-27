@@ -23,21 +23,21 @@ make eval
 
 | Metric | Value |
 |---|---|
-| **PHI Region Recall** | **100.0%** (`90 / 90` PHI lines covered) |
-| **Redaction Box Precision** | **86.4%** (`89 / 103` predicted boxes on true text) |
-| **F1 Score** | **92.7%** |
-| **Mean End-to-End Pipeline Time / Clip** | **581 ms** (extract + temporal-median OCR + FFmpeg H.264 re-encode) |
-| **Median (p50) Pipeline Time / Clip** | **556 ms** |
-| **p95 Pipeline Time / Clip** | **744 ms** |
-| **Mean Static-Overlay OCR Stage Time** | **443 ms / clip** vs ~`20376 ms` naive per-frame OCR (**`46.0x` speedup**) |
+| **PHI Region Recall** | **98.9%** (`89 / 90` PHI lines covered) |
+| **Redaction Box Precision** | **88.1%** (`89 / 101` predicted boxes on true text) |
+| **F1 Score** | **93.2%** |
+| **Mean End-to-End Pipeline Time / Clip** | **476 ms** (extract + temporal-median OCR + FFmpeg H.264 re-encode) |
+| **Median (p50) Pipeline Time / Clip** | **456 ms** |
+| **p95 Pipeline Time / Clip** | **572 ms** |
+| **Mean Static-Overlay OCR Stage Time** | **358 ms / clip** (runs OCR on `5` sampled keyframes instead of all `45` frames) |
 
 ## Breakdown by Contrast Tier
 
 | Contrast Tier | Luminance Range (0–255) | Recall | Precision |
 |---|---|---|---|
 | **High** | `225–250 (Crisp White)` | `100.0%` (`30/30`) | `81.1%` (`30/37`) |
-| **Medium** | `175–215 (Standard Gray)` | `100.0%` (`30/30`) | `93.5%` (`29/31`) |
-| **Low** | `145–174 (Faint / Dim Gain)` | `100.0%` (`30/30`) | `85.7%` (`30/35`) |
+| **Medium** | `175–215 (Standard Gray)` | `96.7%` (`29/30`) | `96.8%` (`30/31`) |
+| **Low** | `145–174 (Faint / Dim Gain)` | `100.0%` (`30/30`) | `87.9%` (`29/33`) |
 
 ## Why Quarantine-Until-Confirmed Still Matters (`ADR-0004`)
 

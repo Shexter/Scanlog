@@ -156,18 +156,6 @@ def main() -> int:
 
     with tempfile.TemporaryDirectory() as tmpdir:
         tmp = Path(tmpdir)
-        # Measure single-frame OCR cost once to compute naive 45-frame baseline
-        sample_frames, _, _ = _synthesize_benchmark_clip(
-            clip_idx=0, patches=patches, fake=fake, rng=rng
-        )
-        t_single = time.perf_counter()
-        detect_burned_in_text_boxes([sample_frames[0]])
-        single_frame_ocr_ms = (time.perf_counter() - t_single) * 1000.0
-
-        # Reset RNG/Faker so the 30-clip loop is 100% deterministic
-        fake.seed_instance(SEED)
-        rng = np.random.default_rng(SEED)
-
         for idx in range(NUM_CLIPS):
             frames, gt_boxes, tier = _synthesize_benchmark_clip(
                 clip_idx=idx, patches=patches, fake=fake, rng=rng
@@ -209,8 +197,6 @@ def main() -> int:
     median_ms = statistics.median(clip_total_ms)
     p95_ms = sorted(clip_total_ms)[int(0.95 * (len(clip_total_ms) - 1))]
     mean_ocr_ms = statistics.mean(ocr_only_ms)
-    naive_45f_ocr_ms = single_frame_ocr_ms * FRAMES_PER_CLIP
-    ocr_speedup = naive_45f_ocr_ms / mean_ocr_ms if mean_ocr_ms > 0 else 1.0
 
     lines = [
         "# ScanLog Burned-in PHI Redactor Evaluation (`eval/results.md`)",
@@ -274,8 +260,7 @@ def main() -> int:
         f"| **p95 Pipeline Time / Clip** | **{p95_ms:.0f} ms** |",
         (
             f"| **Mean Static-Overlay OCR Stage Time** | **{mean_ocr_ms:.0f} ms / clip** "
-            f"vs ~`{naive_45f_ocr_ms:.0f} ms` naive per-frame OCR "
-            f"(**`{ocr_speedup:.1f}x` speedup**) |"
+            f"(runs OCR on `5` sampled keyframes instead of all `{FRAMES_PER_CLIP}` frames) |"
         ),
         "",
         "## Breakdown by Contrast Tier",
@@ -318,7 +303,8 @@ def main() -> int:
         f"Benchmark complete -> {RESULTS_PATH}\n"
         f"  Recall: {recall * 100:.1f}% ({recalled_gt}/{total_gt}) | "
         f"Precision: {precision * 100:.1f}% ({precise_pred}/{total_pred}) | "
-        f"F1: {f1 * 100:.1f}% | Mean clip time: {mean_ms:.0f} ms ({ocr_speedup:.1f}x OCR speedup)"
+        f"F1: {f1 * 100:.1f}% | Mean clip time: {mean_ms:.0f} ms "
+        f"(OCR on 5/{FRAMES_PER_CLIP} keyframes: {mean_ocr_ms:.0f} ms)"
     )
     return 0
 
