@@ -23,14 +23,28 @@
 
 ## Measured Redactor Benchmark (`make eval`)
 
-Reproducible with one command against verified open-licensed ultrasound imagery ([`DATA_SOURCES.md`](./DATA_SOURCES.md)) + deterministic `Faker` burned-in PHI overlays ([`eval/results.md`](./eval/results.md)):
+Reproducible with one command against verified open-licensed ultrasound imagery ([`DATA_SOURCES.md`](./DATA_SOURCES.md)) + deterministic `Faker` burned-in PHI overlays ([`eval/results.md`](./eval/results.md)).
 
-| Metric | Measured Result |
+> **Read this number narrowly.** The headline suite uses synthetic, **static, horizontal** text that this repo draws itself. That is exactly the case the detector is built for, since it OCRs a temporal median of 5 keyframes. The stress suites below break that assumption, and recall drops sharply. Quarantine plus human sign-off (`ADR-0004`) is the safety net, not the OCR.
+
+| Metric (headline suite: static horizontal overlays) | Measured Result |
 |---|---|
 | **PHI Region Recall** | **98.9%** (`89 / 90` burned-in PHI lines across high, medium, and dim-gain contrast tiers) |
 | **Redaction Box Precision** | **88.1%** (`89 / 101` boxes · `93.2%` F1 — recall-biased prior to human Reviewer confirmation) |
 | **Mean Pipeline Latency / Clip** | **~0.5 s (`476 ms` mean / `456 ms` median)** per 45-frame H.264 clip (`572 ms` p95) |
 | **Static-Overlay Keyframe Sampling** | **OCR on `5` sampled keyframes instead of all `45` frames** (`~358 ms` OCR stage) |
+
+**Stress suites** (10 clips each, scored on stress lines only):
+
+| Suite | Recall | Why |
+|---|---|---|
+| Ticking clock + frame counter | `100%` (`20/20`) | Digits change but the position doesn't, so the median still holds text there |
+| Caliper label on 6 of 45 frames | `20%` (`2/10`) | The temporal median erases short-lived text |
+| Text rotated 90° | `0%` (`0/10`) | Tesseract runs in horizontal mode only |
+| 9 px font | `95%` (`19/20`) | Below the tuned 14–19 px range, but mostly still readable |
+| Text over the B-mode sector | `55%` (`11/20`) | Speckle background breaks the dark-margin preprocessing |
+
+**Known limits:** transient overlays, rotated or curved text, faint text on anatomy, and real vendor fonts aren't covered. After burning, `apply_redaction` re-runs OCR on the output and sets `residual_text_detected` for the reviewer. That check is the same OCR on the same keyframes, so it shares these blind spots (it flagged 3 of 28 stress misses). Treat it as a hint, not a guarantee.
 
 ---
 

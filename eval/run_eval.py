@@ -132,6 +132,125 @@ def _synthesize_benchmark_clip(
     return frames, gt_boxes, tier_name
 
 
+STRESS_CLIPS_PER_SUITE = 10
+STRESS_SUITES = {
+    "ticking_clock": "Clock (HH:MM:SS) + frame counter that change every frame, fixed position",
+    "transient_label": "Caliper label visible on only 6 consecutive frames out of 45",
+    "rotated_90": "Patient name drawn vertically along the left edge",
+    "tiny_font": "9 px font (below the 14-19 px headline range)",
+    "over_anatomy": "Text drawn on the B-mode sector instead of the dark margin",
+}
+
+
+def _draw_line(
+    img: Image.Image,
+    text: str,
+    xy: tuple[int, int],
+    font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
+    fg: int,
+    *,
+    rotate: bool = False,
+) -> tuple[int, int, int, int]:
+    """Draw `text` at `xy` (optionally rotated 90 deg) and return its pixel bbox."""
+    if not rotate:
+        draw = ImageDraw.Draw(img)
+        bbox = draw.textbbox(xy, text, font=font)
+        draw.text(xy, text, fill=(fg, fg, fg), font=font)
+        return (int(bbox[0]), int(bbox[1]), int(bbox[2]), int(bbox[3]))
+    probe = ImageDraw.Draw(img).textbbox((0, 0), text, font=font)
+    mask = Image.new("L", (int(probe[2]) + 2, int(probe[3]) + 2), 0)
+    ImageDraw.Draw(mask).text((0, 0), text, fill=255, font=font)
+    mask = mask.rotate(90, expand=True)
+    img.paste((fg, fg, fg), xy, mask)
+    tight = mask.getbbox() or (0, 0, mask.width, mask.height)
+    return (xy[0] + tight[0], xy[1] + tight[1], xy[0] + tight[2], xy[1] + tight[3])
+
+
+def _union(boxes: list[tuple[int, int, int, int]]) -> dict[str, float]:
+    x1, y1 = min(b[0] for b in boxes), min(b[1] for b in boxes)
+    x2, y2 = max(b[2] for b in boxes), max(b[3] for b in boxes)
+    return {
+        "x": x1 / CLIP_W,
+        "y": y1 / CLIP_H,
+        "width": (x2 - x1) / CLIP_W,
+        "height": (y2 - y1) / CLIP_H,
+    }
+
+
+def _synthesize_stress_clip(
+    *,
+    suite: str,
+    clip_idx: int,
+    patches: list[np.ndarray],
+    fake: Faker,
+    rng: np.random.Generator,
+) -> tuple[list[np.ndarray], list[dict[str, float]]]:
+    """One clip whose PHI lines are ALL stress lines for `suite` (GT = union bbox over frames)."""
+    font = ImageFont.load_default(size=9 if suite == "tiny_font" else 16)
+    fg = int(rng.integers(200, 241))
+    name = f"PT: {fake.last_name().upper()}, {fake.first_name().upper()}"
+    mrn = f"MRN {fake.numerify('#######')}"
+    clock_start = int(rng.integers(0, 3600 * 24))
+    show_from = int(rng.integers(0, FRAMES_PER_CLIP - 6))
+    label = f"D1 {rng.uniform(0.5, 9.9):.2f} cm"
+
+    line_boxes: dict[str, list[tuple[int, int, int, int]]] = {}
+    frames: list[np.ndarray] = []
+    base_idx = (clip_idx * 2) % len(patches)
+    for f_idx in range(FRAMES_PER_CLIP):
+        canvas = np.full((CLIP_H, CLIP_W, 3), 12, dtype=np.uint8)
+        patch = patches[(base_idx + (f_idx % 3)) % len(patches)]
+        noise = rng.integers(-8, 9, size=patch.shape, dtype=np.int16)
+        canvas[85 : 85 + 310, 110 : 110 + 420] = np.clip(
+            patch.astype(np.int16) + noise, 0, 255
+        ).astype(np.uint8)
+        img = Image.fromarray(canvas)
+
+        lines: list[tuple[str, str, tuple[int, int], bool]] = []
+        if suite == "ticking_clock":
+            t = clock_start + f_idx // 15  # 15 fps -> seconds tick
+            clock = f"{t // 3600 % 24:02d}:{t // 60 % 60:02d}:{t % 60:02d}"
+            lines += [("clock", clock, (540, 12), False)]
+            lines += [("frame", f"FRAME {f_idx + 1:03d}/{FRAMES_PER_CLIP}", (500, 448), False)]
+        elif suite == "transient_label":
+            if show_from <= f_idx < show_from + 6:
+                lines += [("label", label, (380, 360), False)]
+        elif suite == "rotated_90":
+            lines += [("name", name, (8, 120), True)]
+        elif suite == "tiny_font":
+            lines += [("name", name, (18, 12), False), ("mrn", mrn, (18, 26), False)]
+        elif suite == "over_anatomy":
+            lines += [
+                ("name", name, (150, 160), False),
+                ("mrn", mrn, (150, 300), False),
+            ]
+
+        for key, text, xy, rot in lines:
+            line_boxes.setdefault(key, []).append(_draw_line(img, text, xy, font, fg, rotate=rot))
+        frames.append(np.asarray(img, dtype=np.uint8))
+
+    return frames, [_union(b) for b in line_boxes.values()]
+
+
+def _run_clip(
+    frames: list[np.ndarray], tmp: Path, tag: str
+) -> tuple[list[dict], bool, float, float]:
+    """Sample -> OCR -> burn -> post-redaction OCR; returns (boxes, flagged, total_ms, ocr_ms)."""
+    src_mp4 = tmp / f"{tag}_src.mp4"
+    out_mp4 = tmp / f"{tag}_redacted.mp4"
+    render_frames_to_mp4(frames, src_mp4, fps=15)
+    t0 = time.perf_counter()
+    sampled = extract_sampled_frames(src_mp4, max_frames=5)
+    t_ocr0 = time.perf_counter()
+    pred_boxes = detect_burned_in_text_boxes(sampled)
+    t_ocr1 = time.perf_counter()
+    burn_redaction_boxes_mp4(src_mp4, out_mp4, pred_boxes)
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    # Same check `apply_redaction` runs in production (not counted in latency above).
+    flagged = bool(detect_burned_in_text_boxes(extract_sampled_frames(out_mp4, max_frames=5)))
+    return pred_boxes, flagged, elapsed_ms, (t_ocr1 - t_ocr0) * 1000.0
+
+
 def main() -> int:
     Faker.seed(SEED)
     fake = Faker()
@@ -153,6 +272,9 @@ def main() -> int:
 
     clip_total_ms: list[float] = []
     ocr_only_ms: list[float] = []
+    # Post-redaction verifier: missed lines whose clip got flagged, and false alarms.
+    missed_lines = missed_flagged = clean_clips = clean_flagged = 0
+    stress_rows: list[tuple[str, int, int, int, int]] = []
 
     with tempfile.TemporaryDirectory() as tmpdir:
         tmp = Path(tmpdir)
@@ -160,20 +282,10 @@ def main() -> int:
             frames, gt_boxes, tier = _synthesize_benchmark_clip(
                 clip_idx=idx, patches=patches, fake=fake, rng=rng
             )
-            src_mp4 = tmp / f"clip_{idx:02d}_src.mp4"
-            out_mp4 = tmp / f"clip_{idx:02d}_redacted.mp4"
-            render_frames_to_mp4(frames, src_mp4, fps=15)
-
-            t0 = time.perf_counter()
-            sampled = extract_sampled_frames(src_mp4, max_frames=5)
-            t_ocr0 = time.perf_counter()
-            pred_boxes = detect_burned_in_text_boxes(sampled)
-            t_ocr1 = time.perf_counter()
-            burn_redaction_boxes_mp4(src_mp4, out_mp4, pred_boxes)
-            elapsed_ms = (time.perf_counter() - t0) * 1000.0
-
+            pred_boxes, flagged, elapsed_ms, ocr_ms = _run_clip(frames, tmp, f"clip_{idx:02d}")
             clip_total_ms.append(elapsed_ms)
-            ocr_only_ms.append((t_ocr1 - t_ocr0) * 1000.0)
+            ocr_only_ms.append(ocr_ms)
+            clean_clip = True
 
             for g in gt_boxes:
                 total_gt += 1
@@ -181,6 +293,13 @@ def main() -> int:
                 if box_coverage_ratio(g, pred_boxes) >= 0.80:
                     recalled_gt += 1
                     tier_stats[tier]["tp_gt"] += 1
+                else:
+                    clean_clip = False
+                    missed_lines += 1
+                    missed_flagged += int(flagged)
+            if clean_clip:
+                clean_clips += 1
+                clean_flagged += int(flagged)
 
             for p in pred_boxes:
                 total_pred += 1
@@ -188,6 +307,22 @@ def main() -> int:
                 if box_intersects_any(p, gt_boxes):
                     precise_pred += 1
                     tier_stats[tier]["tp_pred"] += 1
+
+        for suite in STRESS_SUITES:
+            s_gt = s_hit = s_missed = s_missed_flagged = 0
+            for idx in range(STRESS_CLIPS_PER_SUITE):
+                frames, gt_boxes = _synthesize_stress_clip(
+                    suite=suite, clip_idx=idx, patches=patches, fake=fake, rng=rng
+                )
+                pred_boxes, flagged, _, _ = _run_clip(frames, tmp, f"{suite}_{idx:02d}")
+                for g in gt_boxes:
+                    s_gt += 1
+                    if box_coverage_ratio(g, pred_boxes) >= 0.80:
+                        s_hit += 1
+                    else:
+                        s_missed += 1
+                        s_missed_flagged += int(flagged)
+            stress_rows.append((suite, s_gt, s_hit, s_missed, s_missed_flagged))
 
     recall = recalled_gt / total_gt if total_gt else 0.0
     precision = precise_pred / total_pred if total_pred else 0.0
@@ -284,6 +419,64 @@ def main() -> int:
 
     lines.extend(
         [
+            "",
+            "## Post-Redaction Verifier (headline suite)",
+            "",
+            (
+                "`apply_redaction` re-runs OCR on the burned output and sets "
+                "`Clip.residual_text_detected` when it can still read text."
+            ),
+            "",
+            "| Check | Result |",
+            "|---|---|",
+            (f"| Missed PHI lines whose clip was flagged | `{missed_flagged} / {missed_lines}` |"),
+            (
+                f"| Fully-redacted clips flagged anyway (false alarm) | "
+                f"`{clean_flagged} / {clean_clips}` |"
+            ),
+            "",
+            "## Stress Suites (not in the headline number)",
+            "",
+            (
+                f"`{STRESS_CLIPS_PER_SUITE}` clips per suite, same seed, imagery and pipeline. "
+                "Only the stress lines are scored. GT for a line that changes or moves is the "
+                "union of its boxes across all frames."
+            ),
+            "",
+            "| Suite | What it stresses | Recall | Missed lines flagged by verifier |",
+            "|---|---|---|---|",
+            *[
+                (
+                    f"| `{name}` | {STRESS_SUITES[name]} | "
+                    f"`{(hit / gt * 100 if gt else 0):.1f}%` (`{hit}/{gt}`) | "
+                    f"`{mf}/{m}` |"
+                )
+                for name, gt, hit, m, mf in stress_rows
+            ],
+            "",
+            "## What This Benchmark Does Not Show",
+            "",
+            (
+                "- **It is partly circular.** The PHI is synthetic, horizontal, static text that "
+                "this repo draws itself, and the detector samples 5 keyframes because it assumes "
+                "overlays are static. The headline recall holds for that setup only."
+            ),
+            (
+                "- **No real scanner overlays.** Vendor fonts, anti-aliasing, compression "
+                "artifacts and UI chrome from real devices are not represented."
+            ),
+            (
+                "- **Known detector limits** (see stress suites): text that appears on few frames "
+                "can fall between sampled keyframes; Tesseract runs in horizontal mode only, so "
+                "rotated or curved text is weak; very small fonts and text drawn over speckle "
+                "are below the tuned range."
+            ),
+            (
+                "- **The verifier is not independent.** It is the same OCR on the same 5 "
+                "keyframes, so it shares the detector's blind spots (transient, rotated, "
+                "on-anatomy text) and mostly catches near-misses. It also false-alarms on speckle. "
+                "Treat the flag as a hint for the reviewer, not as proof of a clean clip."
+            ),
             "",
             "## Why Quarantine-Until-Confirmed Still Matters (`ADR-0004`)",
             "",
