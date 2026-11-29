@@ -8,6 +8,7 @@ primary_region = "sea"
   release_command = "uv run python manage.py migrate --noinput"
 
 [env]
+  # DJANGO_SECRET_KEY comes from `fly secrets set`; settings.py refuses to boot without it.
   DJANGO_DEBUG = "false"
   PORT = "8000"
 

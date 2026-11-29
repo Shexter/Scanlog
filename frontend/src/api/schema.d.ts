@@ -451,6 +451,7 @@ export interface components {
             /** Format: int64 */
             height?: number;
             readonly dicom_tags_scrubbed: boolean;
+            readonly residual_text_detected: boolean;
             readonly pipeline_status: components["schemas"]["PipelineStatusEnum"];
             readonly redaction_status: components["schemas"]["RedactionStatusEnum"];
             readonly pipeline_timings: unknown;

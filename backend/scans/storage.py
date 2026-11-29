@@ -7,8 +7,9 @@ and HMAC `TimestampSigner` expiring URLs against `MEDIA_ROOT` when False.
 from __future__ import annotations
 
 import mimetypes
+import shutil
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 from urllib.parse import quote
 
 import boto3
@@ -58,6 +59,39 @@ def put_object_bytes(
     dest = _local_path(key)
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_bytes(data)
+
+
+def put_object_fileobj(
+    key: str, fileobj: IO[bytes], *, content_type: str = "application/octet-stream"
+) -> None:
+    """Stream a file-like object into storage without buffering it whole in memory."""
+    if settings.USE_S3:
+        _s3_client().upload_fileobj(
+            fileobj,
+            settings.AWS_STORAGE_BUCKET_NAME,
+            key,
+            ExtraArgs={"ContentType": content_type},
+        )
+        return
+    dest = _local_path(key)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with dest.open("wb") as out:
+        shutil.copyfileobj(fileobj, out)
+
+
+def upload_from_path(
+    key: str, src: Path, *, content_type: str = "application/octet-stream"
+) -> None:
+    with src.open("rb") as fh:
+        put_object_fileobj(key, fh, content_type=content_type)
+
+
+def download_to_path(key: str, dest: Path) -> None:
+    """Stream `key` to a local file (S3 multipart download / local copy)."""
+    if settings.USE_S3:
+        _s3_client().download_file(settings.AWS_STORAGE_BUCKET_NAME, key, str(dest))
+        return
+    shutil.copyfile(_local_path(key), dest)
 
 
 def get_object_bytes(key: str) -> bytes:

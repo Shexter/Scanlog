@@ -68,6 +68,8 @@ class Clip(models.Model):
     redacted_key = models.CharField(max_length=512, blank=True)
     raw_purged_at = models.DateTimeField(null=True, blank=True)
     dicom_tags_scrubbed = models.BooleanField(default=False)
+    # Set when post-redaction OCR still reads text in the burned output (possible PHI leak).
+    residual_text_detected = models.BooleanField(default=False)
 
     pipeline_status = models.CharField(
         max_length=32,

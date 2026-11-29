@@ -9,6 +9,9 @@ import numpy as np
 import pytesseract
 from PIL import Image, ImageOps
 
+# pytesseract kills the tesseract process and raises RuntimeError past this many seconds.
+TESSERACT_TIMEOUT_S = 60
+
 
 def _preprocess_for_ocr(frame_rgb: np.ndarray, *, high_gain: bool = False) -> Image.Image:
     """Convert dark-background ultrasound frame into 2x dark-on-white image for Tesseract."""
@@ -41,6 +44,7 @@ def _extract_raw_word_boxes(
         pil_img,
         config="--oem 3 --psm 11",
         output_type=pytesseract.Output.DICT,
+        timeout=TESSERACT_TIMEOUT_S,
     )
 
     words: list[dict[str, float]] = []

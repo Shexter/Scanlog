@@ -3,13 +3,24 @@
 from __future__ import annotations
 
 import json
-import shutil
 import subprocess
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
 import numpy as np
+
+# ponytail: one hard ceiling for every ffmpeg/ffprobe call; a hung decode must not pin a worker.
+SUBPROCESS_TIMEOUT_S: float = 300
+
+# Drop container tags (title, creation_time, device/encoder comments) and chapters from output.
+_STRIP_METADATA = ["-map_metadata", "-1", "-map_chapters", "-1"]
+
+
+def _run(cmd: list[str], **kwargs: Any) -> subprocess.CompletedProcess[Any]:
+    return subprocess.run(
+        cmd, check=True, capture_output=True, timeout=SUBPROCESS_TIMEOUT_S, **kwargs
+    )
 
 
 def render_frames_to_mp4(frames: list[np.ndarray], out_path: Path, *, fps: int = 15) -> None:
@@ -50,7 +61,7 @@ def render_frames_to_mp4(frames: list[np.ndarray], out_path: Path, *, fps: int =
         str(out_path),
     ]
     raw_stdin = b"".join(f.tobytes() for f in cropped)
-    subprocess.run(cmd, input=raw_stdin, check=True, capture_output=True)
+    _run(cmd, input=raw_stdin)
 
 
 def probe_video_metadata(video_path: Path) -> dict[str, int]:
@@ -68,7 +79,7 @@ def probe_video_metadata(video_path: Path) -> dict[str, int]:
         "json",
         str(video_path),
     ]
-    proc = subprocess.run(cmd, check=True, capture_output=True, text=True)
+    proc = _run(cmd, text=True)
     info = json.loads(proc.stdout)
     stream = info["streams"][0]
     width = int(stream.get("width", 0))
@@ -85,35 +96,34 @@ def probe_video_metadata(video_path: Path) -> dict[str, int]:
 
 
 def extract_sampled_frames(video_path: Path, *, max_frames: int = 5) -> list[np.ndarray]:
-    """Decode video frames and return up to `max_frames` evenly spaced RGB keyframes."""
+    """Decode up to `max_frames` evenly spaced RGB keyframes (only those frames hit memory)."""
     meta = probe_video_metadata(video_path)
-    w, h = meta["width"], meta["height"]
+    w, h, total = meta["width"], meta["height"], meta["frame_count"]
+    indices = sorted({int(i) for i in np.linspace(0, total - 1, num=min(total, max_frames))})
+    select = "+".join(f"eq(n\\,{i})" for i in indices)
     cmd = [
         "ffmpeg",
         "-v",
         "error",
         "-i",
         str(video_path),
+        "-vf",
+        f"select={select}",
+        "-fps_mode",
+        "passthrough",
         "-f",
         "rawvideo",
         "-pix_fmt",
         "rgb24",
         "-",
     ]
-    proc = subprocess.run(cmd, check=True, capture_output=True)
+    proc = _run(cmd)
     frame_bytes = w * h * 3
-    total = len(proc.stdout) // frame_bytes
-    if total == 0:
+    got = len(proc.stdout) // frame_bytes
+    if got == 0:
         raise ValueError("Decoded zero frames from video.")
-
-    all_frames = np.frombuffer(proc.stdout[: total * frame_bytes], dtype=np.uint8).reshape(
-        (total, h, w, 3)
-    )
-    if total <= max_frames:
-        return [all_frames[i].copy() for i in range(total)]
-
-    indices = np.linspace(0, total - 1, num=max_frames, dtype=int)
-    return [all_frames[int(idx)].copy() for idx in indices]
+    frames = np.frombuffer(proc.stdout[: got * frame_bytes], dtype=np.uint8).reshape((got, h, w, 3))
+    return [frames[i].copy() for i in range(got)]
 
 
 def burn_redaction_boxes_mp4(
@@ -124,7 +134,12 @@ def burn_redaction_boxes_mp4(
     """Burn solid black rectangles across every frame of `source_mp4` into `out_mp4`."""
     out_mp4.parent.mkdir(parents=True, exist_ok=True)
     if not boxes:
-        shutil.copyfile(source_mp4, out_mp4)
+        # Remux (no re-encode) purely to strip container metadata.
+        _run(
+            ["ffmpeg", "-y", "-v", "error", "-i", str(source_mp4), "-map", "0:v:0", "-c", "copy"]
+            + _STRIP_METADATA
+            + ["-movflags", "+faststart", str(out_mp4)]
+        )
         return
 
     meta = probe_video_metadata(source_mp4)
@@ -147,6 +162,7 @@ def burn_redaction_boxes_mp4(
         str(source_mp4),
         "-vf",
         ",".join(filters),
+        *_STRIP_METADATA,
         "-an",
         "-vcodec",
         "libx264",
@@ -158,4 +174,4 @@ def burn_redaction_boxes_mp4(
         "+faststart",
         str(out_mp4),
     ]
-    subprocess.run(cmd, check=True, capture_output=True)
+    _run(cmd)
