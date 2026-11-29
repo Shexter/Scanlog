@@ -281,6 +281,10 @@ onMounted(() => {
           </span>
         </div>
         <p v-if="clip.pipeline_error" class="error-banner">{{ clip.pipeline_error }}</p>
+        <p v-if="clip.residual_text_detected" class="error-banner" role="alert">
+          Post-redaction OCR still reads text in the burned output. Check every frame for PHI
+          before confirming.
+        </p>
       </section>
     </div>
 

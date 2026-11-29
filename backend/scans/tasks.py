@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import tempfile
 import time
 from pathlib import Path
@@ -18,7 +19,16 @@ from .media import (
 )
 from .models import Clip, RedactionBox
 from .ocr import detect_burned_in_text_boxes
-from .storage import delete_object, get_object_bytes, object_exists, put_object_bytes
+from .storage import (
+    delete_object,
+    download_to_path,
+    get_object_bytes,
+    object_exists,
+    put_object_bytes,
+    upload_from_path,
+)
+
+logger = logging.getLogger(__name__)
 
 
 def _source_mp4_key(clip_id: str) -> str:
@@ -45,20 +55,17 @@ def extract_frames(clip_id: str) -> str:
         clip.pipeline_error = ""
         clip.save(update_fields=["pipeline_status", "pipeline_error", "updated_at"])
 
-        raw_bytes = get_object_bytes(clip.raw_key)
         with tempfile.TemporaryDirectory() as tmpdir:
-            tmp = Path(tmpdir)
-            src_mp4 = tmp / "source.mp4"
+            src_mp4 = Path(tmpdir) / "source.mp4"
             if clip.media_format == Clip.MediaFormat.DICOM:
-                frames = extract_dicom_frames(raw_bytes)
+                # ponytail: pydicom decodes in memory; fine for POCUS-sized cine loops.
+                frames = extract_dicom_frames(get_object_bytes(clip.raw_key))
                 render_frames_to_mp4(frames, src_mp4, fps=10)
             else:
-                src_mp4.write_bytes(raw_bytes)
+                download_to_path(clip.raw_key, src_mp4)
 
             meta = probe_video_metadata(src_mp4)
-            put_object_bytes(
-                _source_mp4_key(clip_id), src_mp4.read_bytes(), content_type="video/mp4"
-            )
+            upload_from_path(_source_mp4_key(clip_id), src_mp4, content_type="video/mp4")
 
         timings = dict(clip.pipeline_timings or {})
         timings["extract_ms"] = round((time.perf_counter() - t0) * 1000, 2)
@@ -117,10 +124,9 @@ def detect_burned_in_text(clip_id: str) -> str:
         clip.pipeline_status = Clip.PipelineStatus.DETECTING_OCR
         clip.save(update_fields=["pipeline_status", "updated_at"])
 
-        src_bytes = get_object_bytes(_source_mp4_key(clip_id))
         with tempfile.TemporaryDirectory() as tmpdir:
             src_mp4 = Path(tmpdir) / "source.mp4"
-            src_mp4.write_bytes(src_bytes)
+            download_to_path(_source_mp4_key(clip_id), src_mp4)
             sampled_frames = extract_sampled_frames(src_mp4, max_frames=5)
 
         detected = detect_burned_in_text_boxes(sampled_frames)
@@ -162,25 +168,34 @@ def apply_redaction(clip_id: str) -> str:
 
         src_key = _source_mp4_key(clip_id)
         if not object_exists(src_key):
-            return clip_id
+            raise FileNotFoundError(f"Normalized source MP4 missing: {src_key}")
 
-        src_bytes = get_object_bytes(src_key)
         boxes = list(clip.redaction_boxes.values("x", "y", "width", "height"))
-
+        redacted_key = _redacted_mp4_key(clip_id)
         with tempfile.TemporaryDirectory() as tmpdir:
             tmp = Path(tmpdir)
             src_mp4 = tmp / "source.mp4"
             out_mp4 = tmp / "redacted.mp4"
-            src_mp4.write_bytes(src_bytes)
+            download_to_path(src_key, src_mp4)
             burn_redaction_boxes_mp4(src_mp4, out_mp4, boxes)
-            redacted_key = _redacted_mp4_key(clip_id)
-            put_object_bytes(redacted_key, out_mp4.read_bytes(), content_type="video/mp4")
+            # Re-verify the burned output instead of trusting the boxes: any text OCR can
+            # still read means PHI may have survived, so flag the clip for the reviewer.
+            residual = detect_burned_in_text_boxes(extract_sampled_frames(out_mp4, max_frames=5))
+            upload_from_path(redacted_key, out_mp4, content_type="video/mp4")
 
         timings = dict(clip.pipeline_timings or {})
         timings["redact_ms"] = round((time.perf_counter() - t0) * 1000, 2)
-        clip.redacted_key = _redacted_mp4_key(clip_id)
+        clip.redacted_key = redacted_key
+        clip.residual_text_detected = bool(residual)
         clip.pipeline_timings = timings
-        clip.save(update_fields=["redacted_key", "pipeline_timings", "updated_at"])
+        clip.save(
+            update_fields=[
+                "redacted_key",
+                "residual_text_detected",
+                "pipeline_timings",
+                "updated_at",
+            ]
+        )
         return clip_id
     except Exception as exc:
         _fail_clip(clip, exc)
@@ -223,10 +238,16 @@ def purge_confirmed_raw_media() -> int:
         raw_purged_at__isnull=True,
     )
     purged = 0
-    for clip in confirmed:
-        if clip.raw_key:
-            delete_object(clip.raw_key)
-        delete_object(_source_mp4_key(str(clip.id)))
+    # LEARN: `.iterator()` streams rows in chunks instead of caching the whole queryset.
+    for clip in confirmed.iterator(chunk_size=200):
+        try:
+            if clip.raw_key:
+                delete_object(clip.raw_key)
+            delete_object(_source_mp4_key(str(clip.id)))
+        except Exception:
+            # One bad object must not block retention for everyone else; next Beat run retries.
+            logger.exception("Raw media purge failed for clip %s", clip.id)
+            continue
         clip.raw_purged_at = timezone.now()
         clip.save(update_fields=["raw_purged_at", "updated_at"])
         purged += 1

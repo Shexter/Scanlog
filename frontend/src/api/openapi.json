@@ -1871,6 +1871,10 @@
                         "type": "boolean",
                         "readOnly": true
                     },
+                    "residual_text_detected": {
+                        "type": "boolean",
+                        "readOnly": true
+                    },
                     "pipeline_status": {
                         "allOf": [
                             {
@@ -1952,6 +1956,7 @@
                     "redaction_confirmed_at",
                     "redaction_confirmed_by",
                     "redaction_status",
+                    "residual_text_detected",
                     "review",
                     "scan_type",
                     "scan_type_code",

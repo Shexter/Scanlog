@@ -16,7 +16,7 @@ from accounts.models import Cohort, User
 from audit.models import AuditEvent
 from audit.services import record_audit_event
 from scans.models import Clip, RedactionBox
-from scans.storage import generate_signed_read_url, object_exists, put_object_bytes
+from scans.storage import generate_signed_read_url, object_exists, put_object_fileobj
 from scans.tasks import apply_redaction, enqueue_deid_pipeline
 
 
@@ -94,13 +94,13 @@ def create_clip_submission(
     assign_least_loaded_reviewer(clip)
 
     if uploaded_file is not None:
-        raw_bytes = bytes(uploaded_file.read())
         ext = "dcm" if clip.media_format == Clip.MediaFormat.DICOM else "mp4"
         raw_key = f"quarantine/raw/{clip.id}/upload.{ext}"
         content_type = "application/dicom" if ext == "dcm" else "video/mp4"
-        put_object_bytes(raw_key, raw_bytes, content_type=content_type)
+        uploaded_file.seek(0)
+        put_object_fileobj(raw_key, uploaded_file, content_type=content_type)
         clip.raw_key = raw_key
-        clip.file_size_bytes = len(raw_bytes)
+        clip.file_size_bytes = int(uploaded_file.size)
         clip.save(update_fields=["raw_key", "file_size_bytes", "updated_at"])
 
         # LEARN: In production Postgres, enqueue on transaction.on_commit() so Celery
