@@ -6,7 +6,7 @@
 
 > **Portfolio project. Synthetic and public data only. Not for clinical use.**
 
-📄 **[View the 14-Slide Project Presentation PDF (`docs/ScanLog-Presentation.pdf`)](./docs/ScanLog-Presentation.pdf)**
+📄 **[View the 12-Slide Presentation PDF (`docs/ScanLog-Presentation.pdf`)](./docs/ScanLog-Presentation.pdf)** · 📊 **[Editable PowerPoint Deck (`docs/ScanLog-Presentation.pptx`)](./docs/ScanLog-Presentation.pptx)** · 🎙️ **[Non-Technical Presenter Script (`docs/PRESENTATION_SCRIPT.md`)](./docs/PRESENTATION_SCRIPT.md)**
 
 ![ScanLog Walkthrough](./docs/assets/scanlog-demo.gif)
 
